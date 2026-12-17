@@ -193,9 +193,9 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
   {/if}
 {/snippet}
 
-<div class="shrink-0 px-3 pt-1.5 pb-3">
+<div class="shrink-0 px-2.5 pt-1.5 pb-2.5">
   <!-- Pas d'overflow-hidden : le menu Sortie et le détail de la chaîne débordent vers le haut. -->
-  <div class="lecteur sonora-glass relative rounded-[18px]" style:--lh={$couleurMorceau.h} style:--ls={$couleurMorceau.s}>
+  <div class="lecteur relative rounded-[18px]" style:--lh={$couleurMorceau.h} style:--ls={$couleurMorceau.s}>
     <!-- ─── Pochette et titres · commandes et progression · actions ─── -->
     {#if $radioPlayer.station}
       <RadioPlayerBar {ib} {gros} />
@@ -212,7 +212,7 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
             </div>
             <!-- Pastille de lecture, détourée de la couleur du lecteur. -->
             {#if isPlaying}
-              <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-accent-500 ring-2 ring-white dark:ring-[#292C32]"></span>
+              <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#141816]"></span>
             {/if}
           </div>
           <div class="min-w-0 flex flex-col gap-0.75 leading-tight">

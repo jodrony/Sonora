@@ -309,8 +309,8 @@ onMount(() => {
 {/snippet}
 
 <aside
-  class="sidebar sonora-glass-subtle h-full shrink-0 flex flex-col gap-3 overflow-y-auto overflow-x-hidden smart-scroll
-         bg-(--sb-bg) border-r border-(--sb-sep) md:rounded-2xl transition-[width] duration-200
+  class="sidebar h-full shrink-0 flex flex-col gap-3 overflow-y-auto overflow-x-hidden smart-scroll
+         bg-(--sb-bg) border-r border-(--sb-sep) transition-[width] duration-200
          {replie ? 'w-19 items-center pt-3 pb-3' : 'w-72 px-4 pt-4 pb-3'}"
 >
   <!-- ─── Haut : ouvrir, navigation, bibliothèque. Le logo est dans la barre de titre. ─── -->

@@ -1,7 +1,7 @@
 # SONORA — Appearance-Only Rules
 
 ## Strict Boundaries
-- ONLY edit visual styling, layout markup, and visible UI branding inside `src/` (`src/app.css`, `src/routes/`, `src/lib/`).
+- ONLY edit colors, borders, shadows, and backdrop-filter in `src/app.css`. NEVER change layout, positioning, padding, or `.svelte` markup.
 - NEVER edit, rename, or delete anything inside `src-tauri/`.
 - NEVER edit `package.json`, `Cargo.toml`, `tauri.conf.json`, Tauri `invoke()` calls, stores, or playback/click handler logic.
 - Keep all existing buttons, shortcuts, and audio controls fully functional.

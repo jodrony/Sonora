@@ -219,8 +219,8 @@ function handleSeekToLine(timeMs: number) {
 <button
     type="button"
     aria-label={$t("lyrics.close")}
-    class="fixed inset-0 z-40 bg-black/40 dark:bg-black/60
-           transition-opacity duration-200 ease-out"
+    class="fixed inset-0 z-40 bg-black/30 dark:bg-black/50 backdrop-blur-md
+           transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]"
     class:opacity-100={$lyricsPanelOpened}
     class:opacity-0={!$lyricsPanelOpened}
     class:pointer-events-auto={$lyricsPanelOpened}
@@ -230,12 +230,12 @@ function handleSeekToLine(timeMs: number) {
 
 <!-- Panel -->
 <aside
-    class="sonora-glass-elevated sonora-dark-glass
-           fixed right-0 top-0 sm:top-3 sm:right-3 z-50 h-dvh sm:h-[calc(100dvh-1.5rem)]
-           w-full sm:w-lg lg:w-xl 2xl:w-2xl sm:rounded-2xl
-           overflow-hidden flex flex-col"
+    class="fixed right-0 top-0 z-50 h-dvh w-full sm:w-lg lg:w-xl 2xl:w-2xl
+           overflow-hidden flex flex-col
+           shadow-[-12px_0_60px_rgba(0,0,0,0.5)]
+           transform transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]"
     class:translate-x-0={slideIn}
-    class:translate-x-[calc(100%+1.5rem)]={!slideIn}
+    class:translate-x-full={!slideIn}
     class:hidden={!panelRendered}
     aria-hidden={!$lyricsPanelOpened}
 >
@@ -243,38 +243,40 @@ function handleSeekToLine(timeMs: number) {
     <div class="absolute inset-0 -z-10 overflow-hidden">
         {#if bgCoverChemin}
             <!-- Pré-floutée : un filtre CSS se recalculait à chaque ligne de paroles. -->
-            <BlurredCover path={bgCoverChemin} saturation={1.4} flou={6} rayon={60}
-                class="absolute -inset-10 w-[calc(100%+80px)] h-[calc(100%+80px)] object-cover scale-110 opacity-40" />
+            <BlurredCover path={bgCoverChemin} saturation={1.5} flou={6} rayon={60}
+                class="absolute -inset-10 w-[calc(100%+80px)] h-[calc(100%+80px)] object-cover scale-110 opacity-90" />
         {:else if bgCoverSrc}
             <img
                 src={bgCoverSrc}
                 alt=""
-                class="absolute -inset-10 w-[calc(100%+80px)] h-[calc(100%+80px)] object-cover scale-110 opacity-30"
+                class="absolute -inset-10 w-[calc(100%+80px)] h-[calc(100%+80px)] object-cover blur-[60px] saturate-[1.5] scale-110 opacity-90"
             />
         {:else}
-            <div class="absolute inset-0 bg-linear-to-br {fallbackGradient} opacity-45"></div>
+            <div class="absolute inset-0 bg-linear-to-br {fallbackGradient}"></div>
+            <div class="absolute -top-20 -left-20 w-96 h-96 rounded-full bg-white/10 blur-3xl"></div>
+            <div class="absolute -bottom-20 -right-20 w-96 h-96 rounded-full bg-black/30 blur-3xl"></div>
         {/if}
     </div>
 
     <!-- Voile sombre uniforme pour la lisibilité -->
-    <div class="absolute inset-0 bg-[#0B0C0E]/55 pointer-events-none"></div>
+    <div class="absolute inset-0 bg-black/55 backdrop-blur-xl pointer-events-none"></div>
 
     <!-- Léger gradient haut/bas pour les zones header/footer -->
-    <div class="absolute inset-0 bg-linear-to-b from-black/25 via-transparent to-black/35 pointer-events-none"></div>
+    <div class="absolute inset-0 bg-linear-to-b from-black/30 via-transparent to-black/40 pointer-events-none"></div>
 
     <!-- Header -->
     <div class="relative z-20 flex items-center justify-between px-6 py-4
-                border-b border-white/10">
+                border-b border-white/8">
         <div class="flex items-center gap-3 min-w-0">
-            <div class="w-9 h-9 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
-                <Icon icon="lucide:mic-vocal" width={17} class="text-[#F1F0EC]" />
+            <div class="w-9 h-9 rounded-lg bg-white/10 backdrop-blur-md flex items-center justify-center shrink-0">
+                <Icon icon="lucide:mic-vocal" width={17} class="text-white" />
             </div>
             <div class="min-w-0">
-                <div class="sonora-display text-sm font-semibold text-[#F1F0EC]">{$t("player.lyrics")}</div>
+                <div class="text-sm font-semibold text-white">{$t("player.lyrics")}</div>
                 {#if status === "ready" && lyrics}
-                    <div class="flex items-center gap-1.5 text-[10px] text-[#858A94] mt-0.5">
+                    <div class="flex items-center gap-1.5 text-[10px] text-white/60 mt-0.5">
                         {#if syncedLines.length > 0}
-                            <span class="px-1.5 py-px rounded bg-[#C9A779]/20 text-[#E8D7BD] font-medium">
+                            <span class="px-1.5 py-px rounded bg-emerald-500/20 text-emerald-300 font-medium">
                                 {$t("lyrics.synced")}
                             </span>
                         {/if}
@@ -335,12 +337,13 @@ function handleSeekToLine(timeMs: number) {
         {:else if status === "loading"}
             <div class="flex flex-col items-center justify-center h-full text-center">
                 <div class="relative mb-4">
-                    <div class="w-12 h-12 rounded-full bg-white/10 border border-white/12 flex items-center justify-center">
-                        <Icon icon="lucide:loader-2" width={20} class="animate-spin text-[#F1F0EC]" />
+                    <div class="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
+                        <Icon icon="lucide:loader-2" width={20} class="animate-spin text-white" />
                     </div>
+                    <div class="absolute inset-0 rounded-full bg-emerald-500/30 blur-xl animate-pulse"></div>
                 </div>
-                <p class="text-sm text-[#F1F0EC]/85 font-medium mb-1">{$t("lyrics.searching")}</p>
-                <p class="text-xs text-[#858A94]">{$t("lyrics.searching_desc")}</p>
+                <p class="text-sm text-white/80 font-medium mb-1">{$t("lyrics.searching")}</p>
+                <p class="text-xs text-white/40">{$t("lyrics.searching_desc")}</p>
             </div>
 
         {:else if status === "error"}
@@ -348,12 +351,12 @@ function handleSeekToLine(timeMs: number) {
                 <div class="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center mb-3">
                     <Icon icon="lucide:wifi-off" width={20} class="text-red-300" />
                 </div>
-                <p class="text-sm font-medium text-[#F1F0EC] mb-1">{$t("lyrics.offline")}</p>
-                <p class="text-xs text-[#858A94] mb-5">{error}</p>
+                <p class="text-sm font-medium text-white mb-1">{$t("lyrics.offline")}</p>
+                <p class="text-xs text-white/50 mb-5">{error}</p>
                 <button
                     class="text-xs px-4 py-2 rounded-full cursor-pointer
-                           bg-white/14 text-[#F1F0EC] hover:bg-white/22
-                           border border-white/14 transition-colors duration-200"
+                           bg-white/15 backdrop-blur-md text-white hover:bg-white/25
+                           border border-white/15 transition-colors"
                     onclick={() => pathFile && fetchLyrics(pathFile)}
                 >
                     {$t("common.retry")}
@@ -362,17 +365,17 @@ function handleSeekToLine(timeMs: number) {
 
         {:else if status === "empty"}
             <div class="flex flex-col items-center justify-center h-full text-center px-4">
-                <div class="w-12 h-12 rounded-full bg-white/10 border border-white/10 flex items-center justify-center mb-3">
+                <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-3">
                     <Icon icon="lucide:file-x" width={20} class="text-white/60" />
                 </div>
-                <p class="text-sm font-medium text-[#F1F0EC] mb-1">{$t("lyrics.empty")}</p>
-                <p class="text-xs text-[#858A94] mb-5 max-w-65">
+                <p class="text-sm font-medium text-white mb-1">{$t("lyrics.empty")}</p>
+                <p class="text-xs text-white/50 mb-5 max-w-65">
                     {$t("lyrics.empty_desc")}
                 </p>
                 <button
                     class="text-xs px-4 py-2 rounded-full cursor-pointer
-                           bg-white/14 text-[#F1F0EC] hover:bg-white/22
-                           border border-white/14 transition-colors duration-200"
+                           bg-white/15 backdrop-blur-md text-white hover:bg-white/25
+                           border border-white/15 transition-colors"
                     onclick={handleRefresh}
                 >
                     {$t("lyrics.search_again")}

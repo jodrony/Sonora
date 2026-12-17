@@ -897,16 +897,14 @@ html, body {
   --lc-rail: rgba(255, 255, 255, 0.12); --lc-vol: #F1F0EC; --lc-trait: rgba(255, 255, 255, 0.10);
   --lc-fmt-bg: rgba(201, 167, 121, 0.16); --lc-fmt-tx: #D8BA8E;
   --lc-statut: rgba(11, 12, 14, 0.42); --lc-statut-bd: rgba(255, 255, 255, 0.08);
-  --lc-menu: #17191D; --lc-menu-bd: rgba(255, 255, 255, 0.10);
+  --lc-menu: #292C32; --lc-menu-bd: rgba(255, 255, 255, 0.08);
 }
-.dark .lecteur:not(.sonora-glass) {
-  background: linear-gradient(100deg,
-    oklch(0.24 calc(0.05 * var(--ls)) var(--lh) / 0.96),
-    #17191D 45%,
-    #0B0C0E);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55),
+.dark .lecteur:not(.fixed) {
+  background-image: none;
+  background-color: var(--sonora-glass-base);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48),
               inset 0 1px 0 rgba(255, 255, 255, 0.08),
-              0 0 0 1px rgba(255, 255, 255, 0.10);
+              0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 /* Contraste élevé : texte et icônes montent, la carte et ses teintes restent. */
 :root[data-contrast="high"] .lecteur {
@@ -968,7 +966,7 @@ html, body {
   }
 }
 
-:root:not(.dark) .sidebar.sonora-glass-subtle {
+:root:not(.dark) .sidebar.sonora-glass-subtle:not(.sonora-dark-glass) {
   background-color: var(--sb-bg);
   border-color: var(--sb-sep);
   box-shadow: none;
@@ -977,7 +975,7 @@ html, body {
   backdrop-filter: none;
 }
 
-:root:not(.dark) .lecteur.sonora-glass {
+:root:not(.dark) .lecteur.sonora-glass:not(.sonora-dark-glass) {
   background: linear-gradient(100deg,
     oklch(0.9 calc(0.06 * var(--ls)) var(--lh)),
     oklch(0.95 calc(0.03 * var(--ls)) var(--lh)) 45%,
@@ -990,11 +988,44 @@ html, body {
   backdrop-filter: none;
 }
 
+.dark .lecteur.sonora-glass {
+  background-image: none;
+  background-color: var(--sonora-glass-fallback);
+  border: 1px solid var(--sonora-glass-border);
+  box-shadow: var(--sonora-glass-inset), var(--sonora-shadow-md);
+  color: var(--lc-tx);
+}
+
+@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+  .dark .lecteur.sonora-glass {
+    background-image: none;
+    background-color: var(--sonora-glass-bg);
+    -webkit-backdrop-filter: blur(var(--sonora-glass-blur)) saturate(140%);
+    backdrop-filter: blur(var(--sonora-glass-blur)) saturate(140%);
+  }
+}
+
+:root[data-effets="legers"].dark .lecteur.sonora-glass,
+:root[data-contrast="high"].dark .lecteur.sonora-glass {
+  background-image: none;
+  background-color: var(--sonora-glass-base);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 @media (prefers-reduced-motion: reduce) { .mini-eq i { animation: none; transform: scaleY(0.6); } }
 @keyframes mini-eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
 
 
 /* SONORA Dark Mode default accent: Champagne (#C9A779) when no custom accent is chosen */
+:root.dark {
+  --color-zinc-950: #0B0C0E;
+  --color-neutral-950: #0B0C0E;
+  --color-zinc-900: #17191D;
+  --color-neutral-900: #17191D;
+  --color-gray-100: #F1F0EC;
+}
+
 :root.dark:not([data-accent]) {
   --color-accent-50: #fbf8f3;
   --color-accent-100: #f4ecdf;
@@ -1140,20 +1171,30 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Floating Glass Surfaces (16px-24px blur + solid fallback) */
+/* Floating Glass Surfaces (16px-20px blur + solid fallback, zero layout changes) */
+.sonora-glass,
+.sonora-glass-subtle,
+.sonora-glass-elevated,
+.dark aside.sidebar,
+.dark .lecteur:not(.fixed),
+.dark .mini-lecteur,
+.dark .lecteur div[class*="bg-(--lc-menu)"],
+.dark aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"],
+.dark [role="menu"] {
+  background-image: none;
+  background-color: var(--sonora-glass-base);
+}
+
 .sonora-glass,
 .sonora-glass-subtle,
 .sonora-glass-elevated {
-  background-color: var(--sonora-glass-fallback);
   border: 1px solid var(--sonora-glass-border);
   box-shadow: var(--sonora-glass-inset), var(--sonora-shadow-md);
   color: var(--sonora-ivory);
   transition:
     background-color var(--sonora-transition),
     border-color var(--sonora-transition),
-    box-shadow var(--sonora-transition),
-    transform var(--sonora-transition),
-    width var(--sonora-transition);
+    box-shadow var(--sonora-transition);
 }
 
 .sonora-glass-subtle {
@@ -1166,55 +1207,105 @@ html, body {
   box-shadow: var(--sonora-glass-inset), var(--sonora-shadow-lg);
 }
 
+.dark aside.sidebar {
+  border-right-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dark .lecteur div[class*="bg-(--lc-menu)"],
+.dark [role="menu"] {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.dark aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"] {
+  border-left-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), -8px 0 48px rgba(0, 0, 0, 0.48);
+}
+
+.dark aside.fixed.right-0.top-0[class*="sm:w-lg"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), -12px 0 56px rgba(0, 0, 0, 0.52);
+}
+
 @supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
-  .sonora-glass {
+  .sonora-glass,
+  .dark .lecteur:not(.fixed),
+  .dark .lecteur div[class*="bg-(--lc-menu)"],
+  .dark aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"] {
     background-color: var(--sonora-glass-bg);
     -webkit-backdrop-filter: blur(var(--sonora-glass-blur)) saturate(140%);
     backdrop-filter: blur(var(--sonora-glass-blur)) saturate(140%);
   }
 
-  .sonora-glass-subtle {
-    background-color: var(--sonora-glass-bg-subtle);
-    -webkit-backdrop-filter: blur(var(--sonora-glass-blur-sm)) saturate(130%);
-    backdrop-filter: blur(var(--sonora-glass-blur-sm)) saturate(130%);
+  .sonora-glass-subtle,
+  .dark aside.sidebar,
+  .dark .mini-lecteur,
+  .dark [role="menu"] {
+    background-color: var(--sonora-glass-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
   }
 
   .sonora-glass-elevated {
     background-color: var(--sonora-glass-bg-elevated);
-    -webkit-backdrop-filter: blur(var(--sonora-glass-blur-lg)) saturate(150%);
-    backdrop-filter: blur(var(--sonora-glass-blur-lg)) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    backdrop-filter: blur(20px) saturate(145%);
+  }
+
+  .dark aside.fixed.right-0.top-0[class*="sm:w-lg"] > div.pointer-events-none:nth-child(2) {
+    background-color: rgba(41, 44, 50, 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
   }
 }
 
+.dark aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"] > div.relative {
+  background-color: rgba(41, 44, 50, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dark aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"] .sticky {
+  background-color: var(--sonora-graphite);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Solid fallback when GPU light-effects, high-contrast, or reduced-transparency is active */
-:root[data-effets="legers"] .sonora-glass,
-:root[data-effets="legers"] .sonora-glass-subtle,
-:root[data-effets="legers"] .sonora-glass-elevated,
-:root[data-contrast="high"] .sonora-glass,
-:root[data-contrast="high"] .sonora-glass-subtle,
-:root[data-contrast="high"] .sonora-glass-elevated {
+:root[data-effets="legers"] :is(.sonora-glass, .sonora-glass-subtle, .sonora-glass-elevated),
+:root[data-contrast="high"] :is(.sonora-glass, .sonora-glass-subtle, .sonora-glass-elevated),
+:root[data-effets="legers"].dark :is(aside.sidebar, .lecteur:not(.fixed), .mini-lecteur, .lecteur div[class*="bg-(--lc-menu)"], aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"], [role="menu"]),
+:root[data-contrast="high"].dark :is(aside.sidebar, .lecteur:not(.fixed), .mini-lecteur, .lecteur div[class*="bg-(--lc-menu)"], aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"], [role="menu"]),
+:root[data-effets="legers"].dark aside.fixed.right-0.top-0[class*="sm:w-lg"] > div.pointer-events-none:nth-child(2),
+:root[data-contrast="high"].dark aside.fixed.right-0.top-0[class*="sm:w-lg"] > div.pointer-events-none:nth-child(2) {
+  background-image: none;
   background-color: var(--sonora-glass-base);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-:root[data-contrast="high"] .sonora-glass,
-:root[data-contrast="high"] .sonora-glass-subtle,
-:root[data-contrast="high"] .sonora-glass-elevated {
+:root[data-contrast="high"] :is(.sonora-glass, .sonora-glass-subtle, .sonora-glass-elevated) {
   border-color: rgba(255, 255, 255, 0.24);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .sonora-glass,
   .sonora-glass-subtle,
-  .sonora-glass-elevated {
+  .sonora-glass-elevated,
+  .dark aside.sidebar,
+  .dark .lecteur:not(.fixed),
+  .dark .mini-lecteur,
+  .dark .lecteur div[class*="bg-(--lc-menu)"],
+  .dark aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"],
+  .dark [role="menu"] {
+    background-image: none;
     background-color: var(--sonora-glass-base);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
-/* Light-mode compatibility when .sonora-glass* is placed on shell/overlay surfaces */
+/* Light-mode compatibility when .sonora-glass* utility is used directly */
 :root:not(.dark) :is(.sonora-glass, .sonora-glass-subtle, .sonora-glass-elevated):not(.sonora-dark-glass) {
   background-color: rgba(248, 246, 241, 0.94);
   border-color: rgba(0, 0, 0, 0.08);
@@ -1227,32 +1318,16 @@ html, body {
   }
 }
 
-:root:not(.dark) .sidebar.sonora-glass-subtle {
-  background-color: var(--sb-bg);
-  border-color: var(--sb-sep);
-  box-shadow: none;
-  color: var(--sb-tx);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-:root:not(.dark) .lecteur.sonora-glass {
-  background: linear-gradient(100deg,
-    oklch(0.9 calc(0.06 * var(--ls)) var(--lh)),
-    oklch(0.95 calc(0.03 * var(--ls)) var(--lh)) 45%,
-    oklch(0.975 calc(0.012 * var(--ls)) var(--lh)));
-  border: none;
-  box-shadow: 0 16px 40px oklch(0.45 calc(0.06 * var(--ls)) var(--lh) / 0.16),
-              inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px oklch(0.78 calc(0.05 * var(--ls)) var(--lh) / 0.6);
-  color: var(--lc-tx);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sonora-glass,
   .sonora-glass-subtle,
-  .sonora-glass-elevated {
+  .sonora-glass-elevated,
+  .dark aside.sidebar,
+  .dark .lecteur:not(.fixed),
+  .dark .mini-lecteur,
+  .dark .lecteur div[class*="bg-(--lc-menu)"],
+  .dark aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"],
+  .dark [role="menu"] {
     transition: none;
   }
 }

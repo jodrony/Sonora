@@ -11,23 +11,23 @@
     </svg>
   </g>
 
-  <!-- "SONORA" -->
-  <text x="32" y="21"
-        font-family="Figtree Variable, Inter Variable, system-ui, sans-serif"
-        font-size="20" font-weight="800" letter-spacing="0.06em">
-    <tspan class="fill-[#1a1c1a] dark:fill-[#F1F0EC]">SON</tspan><tspan class="fill-accent-700 dark:fill-[url(#rmGrad)]">ORA</tspan>
+  <!-- "RustMusic" -->
+  <text x="30" y="21"
+        font-family="Inter Variable, Inter, system-ui, sans-serif"
+        font-size="22" font-weight="800" letter-spacing="-1.2">
+    <tspan class="fill-[#1a1c1a] dark:fill-neutral-100">Rust</tspan><tspan class="fill-accent-700 dark:fill-[url(#rmGrad)]">Music</tspan>
   </text>
 
   <!-- Badge Beta -->
-  <rect x="128" y="4" width="38" height="16" rx="4" class="fill-[#1a1c1a] dark:fill-[#17191D] dark:stroke-white/15" stroke-width="1"/>
-  <text x="147" y="15.5" text-anchor="middle"
+  <rect x="142" y="4" width="38" height="16" rx="4" class="fill-[#1a1c1a] dark:fill-[url(#rmGrad)] dark:opacity-85"/>
+  <text x="161" y="15.5" text-anchor="middle"
         font-family="Inter Variable, Inter, system-ui, sans-serif"
-        font-size="9" font-weight="700" class="fill-white dark:fill-[#F1F0EC]" letter-spacing="0.5">BETA</text>
+        font-size="9" font-weight="700" fill="white" letter-spacing="0.5">BETA</text>
 
   <defs>
     <linearGradient id="rmGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" style="stop-color: var(--acc-400, #D8BA8E)"/>
-      <stop offset="100%" style="stop-color: var(--acc-500, #C9A779)"/>
+      <stop offset="0%" style="stop-color: var(--acc-400, #34d369)"/>
+      <stop offset="100%" style="stop-color: var(--acc-500, #22c55e)"/>
     </linearGradient>
   </defs>
 </svg>

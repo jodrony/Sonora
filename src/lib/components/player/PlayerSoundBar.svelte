@@ -135,7 +135,8 @@
 
   {#if showDevices}
     <div
-      class="sonora-glass-elevated absolute bottom-full right-2 mb-2 z-50 w-100 p-1.5 rounded-[16px]"
+      class="absolute bottom-full right-2 mb-2 z-50 w-100 p-1.5 rounded-[14px] border
+             bg-(--lc-menu) border-(--lc-menu-bd) shadow-[0_18px_40px_rgba(0,0,0,0.35)] text-(--lc-tx)"
     >
       <p class="px-2.5 pt-1.5 pb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-(--lc-mu)">{$t("player.output")}</p>
       {#each devices as device (device.displayName)}

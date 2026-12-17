@@ -103,7 +103,8 @@
 
   {#if open && horizontal && !dopActive}
     <div
-      class="sonora-glass-elevated absolute bottom-full right-0 mb-2 z-50 w-56 flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl"
+      class="absolute bottom-full right-0 mb-2 z-50 w-56 flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border
+             bg-(--lc-menu) border-(--lc-menu-bd) shadow-[0_12px_30px_rgba(0,0,0,0.35)] text-(--lc-tx)"
     >
       <button
         type="button"
@@ -143,7 +144,8 @@
     </div>
   {:else if open}
     <div
-      class="sonora-glass-elevated absolute z-50 flex flex-col items-center gap-1.5 py-2 rounded-xl
+      class="absolute z-50 flex flex-col items-center gap-1.5 py-2 rounded-xl border
+             bg-(--lc-menu) border-(--lc-menu-bd) shadow-[0_12px_30px_rgba(0,0,0,0.35)] text-(--lc-tx)
              {dopActive ? 'bottom-full right-0 mb-2 w-44 px-3' : placement === 'above' ? 'bottom-full right-0 mb-1.5 w-11' : 'right-full top-1/2 -translate-y-1/2 mr-1.5 w-11'}"
     >
       {#if dopActive}

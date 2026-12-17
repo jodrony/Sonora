@@ -51,7 +51,7 @@
   <button
     class="flex items-center justify-center rounded-full cursor-pointer transition-all duration-150 h-8
            {active
-             ? 'text-accent-500 hover:text-accent-400 gap-1 px-2'
+             ? 'text-emerald-500 hover:text-emerald-400 gap-1 px-2'
              : 'w-8 text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200'}"
     onclick={() => (open = !open)}
     aria-label={$t("sleep.title")}
@@ -72,19 +72,22 @@
 
   {#if open}
     <div
-      class="sonora-glass-elevated absolute top-11 right-0 z-50 w-64 overflow-hidden rounded-2xl"
+      class="absolute top-11 right-0 z-50 w-64 overflow-hidden
+             rounded-2xl border border-neutral-200/80 dark:border-white/10
+             bg-white/98 dark:bg-neutral-900/98 backdrop-blur-2xl
+             shadow-2xl shadow-black/40"
     >
       <!-- Header -->
       <div class="flex items-center gap-2.5 px-4 pt-3.5 pb-3
-                  border-b border-neutral-100 dark:border-white/8
-                  bg-linear-to-b from-accent-500/8 to-transparent">
-        <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-accent-500/12 text-accent-500 dark:text-accent-400">
+                  border-b border-neutral-100 dark:border-white/5
+                  bg-linear-to-b from-emerald-500/5 to-transparent">
+        <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/12 text-emerald-500 dark:text-emerald-400">
           <Icon icon="tabler:alarm-snooze" width="17" />
         </div>
         <div class="min-w-0">
-          <p class="text-[13px] font-semibold text-neutral-800 dark:text-[#F1F0EC] leading-tight">{$t("sleep.title")}</p>
+          <p class="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100 leading-tight">{$t("sleep.title")}</p>
           {#if active}
-            <p class="text-[10px] text-accent-600 dark:text-accent-400 leading-tight mt-0.5">
+            <p class="text-[10px] text-emerald-600 dark:text-emerald-400 leading-tight mt-0.5">
               {$sleepTimer.mode === "duration"
                 ? $t("sleep.remaining").replace("{time}", formatSleepRemaining($sleepTimer.remaining))
                 : $t("sleep.until_end")}
@@ -104,11 +107,11 @@
               class="flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl text-sm font-medium cursor-pointer
                      border transition-all
                      {sel
-                       ? 'bg-accent-500/14 border-accent-500/35 text-accent-600 dark:text-accent-400'
-                       : 'bg-neutral-50 dark:bg-white/4 border-neutral-200/60 dark:border-white/8 text-neutral-700 dark:text-[#F1F0EC]/85 hover:border-accent-500/30 hover:bg-accent-500/8'}"
+                       ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                       : 'bg-neutral-50 dark:bg-white/3 border-neutral-200/60 dark:border-white/6 text-neutral-700 dark:text-neutral-300 hover:border-emerald-500/25 hover:bg-emerald-500/5'}"
               onclick={() => pick(d)}
             >
-              <Icon icon="lucide:clock" width="13" class={sel ? "text-accent-500" : "text-neutral-400 dark:text-[#858A94]"} />
+              <Icon icon="lucide:clock" width="13" class={sel ? "text-emerald-500" : "text-neutral-400 dark:text-neutral-500"} />
               {d}
               <span class="text-[10px] opacity-60">min</span>
             </button>
@@ -120,13 +123,13 @@
           class="mt-1.5 w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium cursor-pointer
                  border transition-all
                  {endOfTrackActive
-                   ? 'bg-accent-500/14 border-accent-500/35 text-accent-600 dark:text-accent-400'
-                   : 'bg-neutral-50 dark:bg-white/4 border-neutral-200/60 dark:border-white/8 text-neutral-700 dark:text-[#F1F0EC]/85 hover:border-accent-500/30 hover:bg-accent-500/8'}"
+                   ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                   : 'bg-neutral-50 dark:bg-white/3 border-neutral-200/60 dark:border-white/6 text-neutral-700 dark:text-neutral-300 hover:border-emerald-500/25 hover:bg-emerald-500/5'}"
           onclick={pickEndOfTrack}
         >
-          <Icon icon="lucide:flag" width="14" class={endOfTrackActive ? "text-accent-500" : "text-neutral-400 dark:text-[#858A94]"} />
+          <Icon icon="lucide:flag" width="14" class={endOfTrackActive ? "text-emerald-500" : "text-neutral-400 dark:text-neutral-500"} />
           {$t("sleep.end_of_track")}
-          {#if endOfTrackActive}<Icon icon="lucide:check" width="15" class="ml-auto text-accent-500" />{/if}
+          {#if endOfTrackActive}<Icon icon="lucide:check" width="15" class="ml-auto text-emerald-500" />{/if}
         </button>
 
         <!-- Personnalisé -->
@@ -143,7 +146,7 @@
           <span class="text-[11px] text-neutral-400">min</span>
           <button
             class="ml-auto px-3 py-1 rounded-lg text-[11px] font-semibold cursor-pointer
-                   bg-accent-500 text-white dark:text-[#0B0C0E] hover:bg-accent-600 transition-colors"
+                   bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
             onclick={pickCustom}
           >
             {$t("sleep.set")}
