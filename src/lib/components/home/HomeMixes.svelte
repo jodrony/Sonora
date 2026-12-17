@@ -17,18 +17,18 @@ const specs = $derived(mixesForYou(genres, hires, $t));
 const perso = $derived(createdMixes($playlistStore.playlists, $t));
 const decennies = $derived(decadeMixes(albums, $t));
 
-const lien = "shrink-0 text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer";
+const lien = "shrink-0 text-sm font-semibold text-accent-700 dark:text-(--acc-400) hover:underline cursor-pointer";
 </script>
 
 {#if specs.length > 0}
 <section class="flex flex-col gap-4">
   <div class="flex items-baseline justify-between gap-4">
-    <h2 class="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">{$t('home.for_you')}</h2>
+    <h2 class="text-[22px] font-bold tracking-tight text-neutral-900 dark:text-[#F1F0EC]">{$t('home.for_you')}</h2>
     <div class="flex items-center gap-4">
-      <span class="hidden @3xl:inline text-sm text-neutral-500 dark:text-[#9aa39e]">{$t('home.for_you_desc')}</span>
+      <span class="hidden @3xl:inline text-sm text-neutral-500 dark:text-[#858A94]">{$t('home.for_you_desc')}</span>
       <button type="button" onclick={() => renew(libraryId)}
-              class="flex items-center gap-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400
-                     hover:text-emerald-500 dark:hover:text-emerald-300 cursor-pointer transition-colors">
+              class="flex items-center gap-1.5 text-sm font-semibold text-accent-700 dark:text-(--acc-400)
+                     hover:opacity-85 cursor-pointer transition-opacity">
         <Icon icon="lucide:refresh-cw" width={14} /> {$t('home.new_mixes')}
       </button>
       <a href="/library/{libraryId}/mixes" class={lien}>{$t('mix_view.all')}</a>

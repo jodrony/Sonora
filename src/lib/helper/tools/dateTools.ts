@@ -3,20 +3,23 @@ import { t } from "#lib/i18n";
 
 
 function formatTime(seconds: number): string {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
+    const safe = Number.isFinite(seconds) && seconds >= 0 ? seconds : 0;
+    const mins = Math.floor(safe / 60);
+    const secs = Math.floor(safe % 60);
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 /** « 1:12 », « 12:05 » : minutes sans zéro devant, comme les lecteurs. */
 function minutesSeconds(seconds: number): string {
-    return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+    const safe = Number.isFinite(seconds) && seconds >= 0 ? seconds : 0;
+    return `${Math.floor(safe / 60)}:${String(Math.floor(safe % 60)).padStart(2, '0')}`;
 }
 
 /** « 25 j 6 h », « 18 h 20 min », « 42 min » : une durée totale d'écoute, unités de la langue. */
 function listenDuration(secondes: number): string {
+    const safe = Number.isFinite(secondes) && secondes >= 0 ? secondes : 0;
     const u = get(t);
-    const min = Math.round(secondes / 60);
+    const min = Math.round(safe / 60);
     const j = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
     if (j > 0) return `${j} ${u("units.day_short")} ${h} ${u("units.hour_short")}`;
     return h > 0 ? `${h} ${u("units.hour_short")} ${String(m).padStart(2, '0')} ${u("units.min_short")}` : `${m} ${u("units.min_short")}`;

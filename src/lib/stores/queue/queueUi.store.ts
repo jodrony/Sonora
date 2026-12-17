@@ -1,13 +1,20 @@
-import { writable } from "svelte/store";
+import {
+  closeNowPlaying,
+  openNowPlaying,
+  queueTabActive,
+  toggleNowPlaying,
+} from "#lib/stores/player/nowPlayingOverlay.store";
 
-export const queuePanelOpened = writable(false);
+export const queuePanelOpened = queueTabActive;
 
 export function openQueuePanel() {
-  queuePanelOpened.set(true);
+  openNowPlaying("queue");
 }
+
 export function closeQueuePanel() {
-  queuePanelOpened.set(false);
+  closeNowPlaying();
 }
+
 export function toggleQueuePanel() {
-  queuePanelOpened.update(v => !v);
+  toggleNowPlaying("queue");
 }

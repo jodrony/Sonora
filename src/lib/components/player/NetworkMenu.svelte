@@ -90,7 +90,7 @@
 
     {#if ouvert}
       <div
-        class="absolute bottom-full right-2 mb-2 z-50 w-96 p-1.5 rounded-[16px] border
+        class="absolute bottom-full right-2 mb-2 z-[70] w-96 p-1.5 rounded-[16px] border
                bg-(--lc-menu) border-(--lc-menu-bd) shadow-[0_18px_40px_rgba(0,0,0,0.35)] text-(--lc-tx)"
       >
         <div class="flex items-center gap-2 px-2.5 pt-2 pb-1">

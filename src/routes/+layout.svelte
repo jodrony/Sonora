@@ -1,12 +1,19 @@
 <script lang="ts">
   import { preventNativeContextMenu } from "#lib/helper/tools/nativeContextMenu";
+import { initPointerEffects } from "#lib/helper/theme/pointerEffects";
 import { t } from "#lib/i18n";
 import "../app.css";
 import "#lib/icons/preload";
 import Sidebar from "#lib/components/sidebar/Sidebar.svelte";
 import SwitchTheme from "#lib/components/ui/input/SwitchTheme.svelte";
 import Player from "#lib/components/player/Player.svelte";
-import QueuePanel from "#lib/components/queue/QueuePanel.svelte";
+import ImmersiveNowPlaying from "#lib/components/player/ImmersiveNowPlaying.svelte";
+import {
+  nowPlayingOpened,
+  nowPlayingTab,
+  openNowPlaying,
+  closeNowPlaying,
+} from "#lib/stores/player/nowPlayingOverlay.store";
 import AmpRemote from "#lib/components/remote/AmpRemote.svelte";
 import Icon from "@iconify/svelte";
 import SearchAutocomplete from "#lib/components/search/SearchAutocomplete.svelte";
@@ -103,6 +110,9 @@ onMount(() => void loadVolume());
 
 onMount(preventShiftSelection);
 onMount(preventNativeContextMenu);
+
+// Reflet spéculaire, bordure réactive, attraction magnétique et tilt pochette (0% GPU au repos).
+onMount(() => initPointerEffects());
 
 // Pas de veille automatique tant que la musique joue (réglage) ; l'écran peut s'éteindre.
 $effect(() => {
@@ -222,7 +232,10 @@ function goForward() { history.forward(); }
 
 // Raccourcis clavier globaux
 // Page à retrouver en sortant des réglages.
-afterNavigate(({ to }) => { if (to) rememberPage(to.url); });
+afterNavigate(({ to, from }) => {
+  if (to) rememberPage(to.url);
+  if (to && from && to.url.pathname !== from.url.pathname) closeNowPlaying();
+});
 
 // Couleur d'accent choisie dans Apparence (vide = vert d'origine).
 $effect(() => applyAccent($settingsStore.accent_color));
@@ -300,8 +313,41 @@ function handleKeydown(e: KeyboardEvent) {
       </div>
 
       <!-- La recherche passe avant le reste : nom du profil et « Ctrl K » cèdent d'abord. -->
-      <div class="flex-1 min-w-40 max-w-140">
+      <div class="flex-1 min-w-28 max-w-140">
         <SearchAutocomplete />
+      </div>
+
+      <div
+        class="sonora-mode-switcher relative shrink-0 grid grid-cols-2 p-1 rounded-full"
+        role="tablist"
+        aria-label="Workspace mode"
+      >
+        <span
+          class="sonora-mode-indicator absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full pointer-events-none"
+          style:transform={$nowPlayingOpened ? "translateX(100%)" : "translateX(0%)"}
+        ></span>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!$nowPlayingOpened}
+          onclick={closeNowPlaying}
+          title="Library"
+          class="sonora-mode-tab relative z-10 flex items-center justify-center gap-1.5 h-7 px-2.5 sm:px-3 rounded-full text-[12px] font-medium whitespace-nowrap cursor-pointer {!$nowPlayingOpened ? 'is-active' : ''}"
+        >
+          <Icon icon="lucide:disc-3" width={14} />
+          <span class="hidden md:inline">Library</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={$nowPlayingOpened}
+          onclick={() => openNowPlaying($nowPlayingTab)}
+          title="Now Playing"
+          class="sonora-mode-tab relative z-10 flex items-center justify-center gap-1.5 h-7 px-2.5 sm:px-3 rounded-full text-[12px] font-medium whitespace-nowrap cursor-pointer {$nowPlayingOpened ? 'is-active' : ''}"
+        >
+          <Icon icon="lucide:audio-lines" width={14} />
+          <span class="hidden sm:inline">Now Playing</span>
+        </button>
       </div>
 
       <div class="ml-auto shrink-0 flex items-center gap-1 md:gap-2">
@@ -314,60 +360,70 @@ function handleKeydown(e: KeyboardEvent) {
       </div>
     {/if}
   </Titlebar>
-  <div class="flex grow overflow-hidden relative">
+  <div class="relative flex-1 min-h-0 flex flex-col overflow-x-clip">
+    <div
+      class="sonora-workspace-stage flex-1 min-h-0 flex flex-col overflow-x-clip"
+      class:sonora-workspace-receded={$nowPlayingOpened}
+      inert={$nowPlayingOpened}
+    >
+      <div class="flex grow min-h-0 overflow-hidden relative z-10">
 
-    <!-- ═══ SIDEBAR : fixe sur desktop, overlay sur mobile ═══ -->
+        <!-- ═══ SIDEBAR : fixe sur desktop, overlay sur mobile ═══ -->
 
-    <!-- Backdrop mobile (ferme la sidebar au clic) -->
-    {#if $sidebarStore.open && !isFullPageRoute}
-      <button
-        type="button"
-        class="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm cursor-default
-               md:hidden"
-        onclick={() => sidebarStore.close()}
-        aria-label={$t("menu.close_menu")}
-      ></button>
-    {/if}
+        <!-- Backdrop mobile (ferme la sidebar au clic) -->
+        {#if $sidebarStore.open && !isFullPageRoute}
+          <button
+            type="button"
+            class="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm cursor-default
+                   md:hidden"
+            onclick={() => sidebarStore.close()}
+            aria-label={$t("menu.close_menu")}
+          ></button>
+        {/if}
 
-    <!-- Sidebar app (cachée en mode pleine page /settings) -->
-    {#if !isFullPageRoute}
-      <div class="
-        fixed md:relative z-40 md:z-auto
-        h-full
-        transition-transform duration-300 ease-out
-        {$sidebarStore.open ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-      ">
-        <Sidebar />
-      </div>
-    {/if}
-
-    <!-- ═══ CONTENU PRINCIPAL ═══ -->
-    <div class="grow overflow-hidden flex flex-col min-w-0">
-
-      <!-- Accueil et sections en haut (« en haut » ou « les deux ») ; commandes de vue dans la bibliothèque seulement. -->
-      {#if tabsEnHaut}
-        <div class="shrink-0 px-3 md:px-6 py-2
-                    bg-neutral-100/50 dark:bg-white/2
-                    border-y border-neutral-200/60 dark:border-white/6">
-          <!-- Les commandes de vue et de sélection vivent dans chaque page, plus dans cette ligne. -->
-          <LibraryTabs libraryId={($libraryStore.librarySelected?.id as number | undefined) ?? null} />
-        </div>
-      {/if}
-
-      <!-- Contenu scrollable avec transition -->
-      <div class="flex-1 overflow-hidden">
-        {#key cleTransition}
-          <div class="h-full" in:fade={{ duration: 120, delay: 60 }}>
-            {@render children()}
+        <!-- Sidebar app (cachée en mode pleine page /settings) -->
+        {#if !isFullPageRoute}
+          <div class="
+            fixed md:relative {$sidebarStore.open ? 'z-50' : 'z-10'} md:z-10
+            h-full
+            transition-transform duration-300 ease-out
+            {$sidebarStore.open ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+          ">
+            <Sidebar />
           </div>
-        {/key}
+        {/if}
+
+        <!-- ═══ CONTENU PRINCIPAL ═══ -->
+        <div class="grow overflow-hidden flex flex-col min-w-0">
+
+          <!-- Accueil et sections en haut (« en haut » ou « les deux ») ; commandes de vue dans la bibliothèque seulement. -->
+          {#if tabsEnHaut}
+            <div class="shrink-0 px-3 md:px-6 py-2
+                        bg-neutral-100/50 dark:bg-white/2
+                        border-y border-neutral-200/60 dark:border-white/6">
+              <!-- Les commandes de vue et de sélection vivent dans chaque page, plus dans cette ligne. -->
+              <LibraryTabs libraryId={($libraryStore.librarySelected?.id as number | undefined) ?? null} />
+            </div>
+          {/if}
+
+          <!-- Contenu scrollable avec transition -->
+          <div class="flex-1 overflow-hidden">
+            {#key cleTransition}
+              <div class="h-full" in:fade={{ duration: 120, delay: 60 }}>
+                {@render children()}
+              </div>
+            {/key}
+          </div>
+        </div>
       </div>
+
+      <Player />
     </div>
+
+    <ImmersiveNowPlaying />
   </div>
 
-  <Player />
   <AmpRemote />
-  <QueuePanel />
   <SelectionBar />
   <Toast />
   <UpdateBanner />

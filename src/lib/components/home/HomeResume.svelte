@@ -189,11 +189,11 @@ async function playFromQueue(track: QueueTrack, index: number) {
      nommées seulement, pour que l'ordre des règles soit garanti. -->
 <div class="@container">
 <section class="hero-reprise relative overflow-hidden rounded-[20px] text-[#1a1c1a] dark:text-white
-                grid items-center gap-6 p-6 grid-cols-1
-                @2xl:grid-cols-[160px_minmax(0,1fr)]
-                @3xl:grid-cols-[176px_minmax(0,1fr)_250px]
-                @5xl:grid-cols-[220px_minmax(0,1fr)_260px] @5xl:gap-8 @5xl:p-8
-                @7xl:grid-cols-[260px_minmax(0,1fr)_300px]">
+                grid items-center gap-5 p-5 grid-cols-1
+                @2xl:grid-cols-[136px_minmax(0,1fr)]
+                @3xl:grid-cols-[148px_minmax(0,1fr)_240px]
+                @5xl:grid-cols-[172px_minmax(0,1fr)_270px] @5xl:gap-7 @5xl:p-6
+                @7xl:grid-cols-[192px_minmax(0,1fr)_300px]">
 
   <!-- Fond : la pochette floutée, ou un vert discret sans pochette -->
   {#if fiche.pochette}
@@ -213,26 +213,26 @@ async function playFromQueue(track: QueueTrack, index: number) {
   <!-- Pochette, cliquable comme le bouton principal -->
   <button type="button" onclick={mainAction} disabled={occupe}
           aria-label={enCours ? (isPlaying ? $t('home.pause_short') : $t('home.play')) : $t('home.resume_at')}
-          class="group relative w-36 @2xl:w-full aspect-square rounded-xl overflow-hidden bg-white/5 cursor-pointer
-                 shadow-[0_18px_40px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.5)] disabled:cursor-wait">
+          class="group relative w-32 @2xl:w-full aspect-square rounded-xl overflow-hidden bg-[#14161A] cursor-pointer
+                 shadow-[0_14px_34px_rgba(0,0,0,0.2)] dark:shadow-[0_20px_48px_rgba(0,0,0,0.5)] disabled:cursor-wait">
     {#if fiche.pochette}
       <CoverImg path={fiche.pochette} alt={fiche.album} size="full" class="w-full h-full object-cover" />
     {:else}
-      <span class="w-full h-full flex items-center justify-center bg-emerald-900/40">
-        <Icon icon="lucide:disc-3" width={64} class="text-emerald-200/50" />
+      <span class="w-full h-full flex items-center justify-center bg-[#14161A]">
+        <Icon icon="lucide:disc-3" width={52} class="text-[#858A94]/60" />
       </span>
     {/if}
     <span class="absolute inset-0 flex items-center justify-center bg-black/35
                  opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-      <span class="w-16 h-16 rounded-full bg-accent-500 text-(--rg-on-g) flex items-center justify-center shadow-xl">
-        <Icon icon={enCours && isPlaying ? "mynaui:pause-solid" : "mynaui:play-solid"} width={28} />
+      <span class="w-12 h-12 rounded-full bg-accent-500 text-(--rg-on-g) flex items-center justify-center shadow-xl">
+        <Icon icon={enCours && isPlaying ? "mynaui:pause-solid" : "mynaui:play-solid"} width={22} />
       </span>
     </span>
   </button>
 
-  <!-- Infos et actions -->
-  <div class="relative flex flex-col gap-2.5 min-w-0">
-    <p class="text-[13px] font-semibold uppercase tracking-[0.08em] text-black/55 dark:text-white/75 truncate">
+  <!-- Infos et actions (allégés pour ne pas dupliquer la barre du bas) -->
+  <div class="relative flex flex-col gap-2 min-w-0">
+    <p class="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-black/55 dark:text-white/70 truncate">
       {#if enCours}
         {isPlaying ? $t('home.now_playing') : $t('home.paused')}
       {:else}
@@ -240,33 +240,32 @@ async function playFromQueue(track: QueueTrack, index: number) {
       {/if}
     </p>
 
-    <h2 class="text-[28px] @3xl:text-[32px] @5xl:text-[38px] @7xl:text-[44px]
-               font-extrabold tracking-[-0.025em] leading-[1.05] line-clamp-2" title={fiche.titre}>
+    <h2 class="text-[22px] @3xl:text-[26px] @5xl:text-[30px] @7xl:text-[34px]
+               font-bold tracking-[-0.02em] leading-[1.1] truncate" title={fiche.titre}>
       {fiche.titre}
     </h2>
 
-    <p class="text-[16px] @5xl:text-[18px] @7xl:text-[19px] text-[#3d403c] dark:text-white/85 truncate"
-       title={[fiche.artiste, fiche.album, fiche.annee].filter(Boolean).join(' · ')}>
-      <CloudMark path={fiche.path} size={17} />{" "}{[fiche.artiste, fiche.album, fiche.annee].filter(Boolean).join(' · ')}
+    <p class="text-[14px] @5xl:text-[15px] text-[#3d403c] dark:text-[#A7B7C9] truncate"
+       title={[fiche.artiste, fiche.album, fiche.annee].filter(Boolean).join(' · ') || $t('common.unknown_artist')}>
+      <CloudMark path={fiche.path} size={15} />{" "}{[fiche.artiste, fiche.album, fiche.annee].filter(Boolean).join(' · ') || $t('common.unknown_artist')}
     </p>
 
     {#if fiche.duree > 0}
       {@const position = enCours ? ($player?.jsPosition ?? 0) : positionSauvee}
-      <div class="flex items-center gap-3 mt-2.5 text-sm font-mono tabular-nums text-[#5e625d] dark:text-white/75">
-        <span>{formatTime(position)}</span>
-        <div class="flex-1 h-[5px] rounded-full overflow-hidden bg-black/10 dark:bg-white/18">
-          <div class="h-full bg-[#1a1c1a] dark:bg-white rounded-full" style="width: {Math.min(100, (position / fiche.duree) * 100)}%"></div>
+      <div class="flex items-center gap-2.5 mt-1 text-[11.5px] tabular-nums text-[#5e625d] dark:text-[#858A94]">
+        <div class="flex-1 h-[3px] rounded-full overflow-hidden bg-black/10 dark:bg-white/14">
+          <div class="h-full bg-[#1a1c1a] dark:bg-(--acc-500,#D6BE96) rounded-full" style="width: {Math.min(100, Math.max(0, (position / fiche.duree) * 100))}%"></div>
         </div>
-        <span>{formatTime(fiche.duree)}</span>
+        <span class="shrink-0">{formatTime(position)} / {formatTime(fiche.duree)}</span>
       </div>
     {/if}
 
-    <div class="flex items-center gap-3 mt-3">
+    <div class="flex items-center gap-2.5 mt-2 min-w-0">
       <button type="button" onclick={mainAction} disabled={occupe}
-              class="h-[52px] px-[26px] rounded-full bg-[#1a1c1a] hover:bg-black text-white dark:bg-accent-500 dark:hover:bg-accent-400 dark:text-(--rg-on-g)
-                     font-bold text-[17px] flex items-center gap-2.5 cursor-pointer transition-colors shrink-0
+              class="h-10 px-5 rounded-full bg-[#1a1c1a] hover:bg-black text-white dark:bg-accent-500 dark:hover:bg-accent-400 dark:text-(--rg-on-g)
+                     font-semibold text-[14px] flex items-center gap-2 cursor-pointer transition-colors shrink-0
                      disabled:opacity-60 disabled:cursor-wait">
-        <Icon icon={enCours && isPlaying ? "mynaui:pause-solid" : "mynaui:play-solid"} width={20} />
+        <Icon icon={enCours && isPlaying ? "mynaui:pause-solid" : "mynaui:play-solid"} width={17} />
         {#if enCours}
           {isPlaying ? $t('home.pause_short') : $t('home.play')}
         {:else}
@@ -277,28 +276,28 @@ async function playFromQueue(track: QueueTrack, index: number) {
       {#if fiche.album}
         <!-- Libellé entier quand la place le permet, bouton rond sinon -->
         <button type="button" onclick={playAlbum} disabled={occupe}
-                class="flex @3xl:hidden @7xl:flex items-center h-[52px] px-[22px] rounded-full
-                       bg-white/70 hover:bg-white border border-black/8 text-[#1a1c1a]
-                       dark:bg-white/10 dark:hover:bg-white/16 dark:border-transparent dark:text-white whitespace-nowrap font-semibold text-base
+                class="flex @3xl:hidden @7xl:flex items-center h-10 px-4.5 rounded-full
+                       bg-white/75 hover:bg-white border border-black/8 text-[#1a1c1a]
+                       dark:bg-white/10 dark:hover:bg-white/16 dark:border-white/12 dark:text-white whitespace-nowrap font-semibold text-[13.5px]
                        cursor-pointer transition-colors min-w-0 disabled:opacity-60 disabled:cursor-wait">
           <span class="truncate">{$t('home.play_album')}</span>
         </button>
         <button type="button" onclick={playAlbum} disabled={occupe}
                 aria-label={$t('home.play_album')} title={$t('home.play_album')}
-                class="hidden @3xl:flex @7xl:hidden shrink-0 w-[52px] h-[52px] rounded-full items-center justify-center
-                       bg-white/70 hover:bg-white border border-black/8 text-[#1a1c1a]
-                       dark:bg-white/10 dark:hover:bg-white/16 dark:border-transparent dark:text-white cursor-pointer transition-colors
+                class="hidden @3xl:flex @7xl:hidden shrink-0 w-10 h-10 rounded-full items-center justify-center
+                       bg-white/75 hover:bg-white border border-black/8 text-[#1a1c1a]
+                       dark:bg-white/10 dark:hover:bg-white/16 dark:border-white/12 dark:text-white cursor-pointer transition-colors
                        disabled:opacity-60 disabled:cursor-wait">
-          <Icon icon="lucide:disc-3" width={20} />
+          <Icon icon="lucide:disc-3" width={17} />
         </button>
       {/if}
 
       <button type="button" onclick={() => liked.toggle(fiche.path)}
               aria-label={$t('home.like')} title={$t('home.like')}
-              class="favori shrink-0 w-[52px] h-[52px] rounded-full flex items-center justify-center cursor-pointer
-                     bg-white/70 hover:bg-white border border-black/8 dark:bg-white/10 dark:hover:bg-white/16 dark:border-transparent transition-colors
-                     {$liked.paths.has(fiche.path) ? 'text-pink-500 dark:text-pink-400' : 'text-[#1a1c1a] dark:text-white'}">
-        <Icon icon={$liked.paths.has(fiche.path) ? "mynaui:heart-solid" : "mynaui:heart"} width={20} />
+              class="favori shrink-0 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer
+                     bg-white/75 hover:bg-white border border-black/8 dark:bg-white/10 dark:hover:bg-white/16 dark:border-white/12 transition-colors
+                     {$liked.paths.has(fiche.path) ? 'text-pink-500 dark:text-[#DCA8B4]' : 'text-[#1a1c1a] dark:text-white'}">
+        <Icon icon={$liked.paths.has(fiche.path) ? "mynaui:heart-solid" : "mynaui:heart"} width={17} />
       </button>
     </div>
   </div>
@@ -313,12 +312,12 @@ async function playFromQueue(track: QueueTrack, index: number) {
         <span class="text-[11.5px] font-bold uppercase tracking-[0.11em] text-[#5e625d] dark:text-white/60 truncate">{g.libelle}</span>
         {#if g.cle === "file"}
           <button type="button" onclick={openQueuePanel}
-                  class="shrink-0 text-[12px] font-semibold text-accent-700 hover:text-accent-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer transition-colors">
+                  class="shrink-0 text-[12px] font-semibold text-accent-700 hover:text-accent-800 dark:text-(--acc-400) dark:hover:text-(--acc-300) cursor-pointer transition-colors">
             {$t('home.see_queue')}
           </button>
         {:else if g.cle === "recents" && ancreRecents}
           <button type="button" onclick={goToRecents}
-                  class="shrink-0 text-[12px] font-semibold text-accent-700 hover:text-accent-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer transition-colors">
+                  class="shrink-0 text-[12px] font-semibold text-accent-700 hover:text-accent-800 dark:text-(--acc-400) dark:hover:text-(--acc-300) cursor-pointer transition-colors">
             {$t('home.see_all')}
           </button>
         {/if}
@@ -326,23 +325,29 @@ async function playFromQueue(track: QueueTrack, index: number) {
       <div class="grid grid-cols-1 @2xl:grid-cols-2 @3xl:grid-cols-1 gap-x-3">
         {#each g.cartes as c (c.cle)}
           <button type="button" onclick={c.lancer} title={c.titre}
-                  class="group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 text-left
+                  class="group grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-2.5 text-left
                          rounded-xl px-1.5 py-1.5 cursor-pointer w-full min-w-0
                          hover:bg-black/[0.04] dark:hover:bg-white/[0.07] transition-colors duration-150">
-            <span class="relative w-11 h-11 rounded-lg overflow-hidden bg-black/5 dark:bg-white/10
+            <span class="relative w-10 h-10 rounded-lg overflow-hidden bg-black/5 dark:bg-[#14161A]
                          shadow-[0_4px_10px_rgba(0,0,0,0.12)] dark:shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
-              {#if c.pochette}<CoverImg path={c.pochette} size="1x" class="w-full h-full object-cover" />{/if}
+              {#if c.pochette}
+                <CoverImg path={c.pochette} size="1x" class="w-full h-full object-cover" />
+              {:else}
+                <span class="w-full h-full flex items-center justify-center text-neutral-400 dark:text-[#858A94]/65">
+                  <Icon icon="lucide:disc-3" width={18} />
+                </span>
+              {/if}
               <span class="absolute inset-0 flex items-center justify-center bg-black/55 text-white
                            opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                <Icon icon="mynaui:play-solid" width={16} />
+                <Icon icon="mynaui:play-solid" width={15} />
               </span>
             </span>
             <span class="min-w-0 flex flex-col gap-px">
-              <span class="text-[14px] font-semibold leading-tight text-[#1a1c1a] dark:text-white truncate">{c.titre}</span>
-              <span class="text-[12.5px] leading-tight text-[#5e625d] dark:text-white/55 truncate"><CloudMark path={c.chemin} size={13} />{" "}{c.artiste}</span>
+              <span class="text-[13.5px] font-semibold leading-tight text-[#1a1c1a] dark:text-[#F1F0EC] truncate">{c.titre}</span>
+              <span class="text-[12px] leading-tight text-[#5e625d] dark:text-[#858A94] truncate"><CloudMark path={c.chemin} size={12} />{" "}{c.artiste || $t('common.unknown_artist')}</span>
             </span>
-            <span class="hidden @5xl:inline text-[12px] font-mono tabular-nums text-[#5e625d] group-hover:text-[#1a1c1a]
-                         dark:text-white/45 dark:group-hover:text-white/80 transition-colors">
+            <span class="hidden @5xl:inline text-[11.5px] tabular-nums text-[#5e625d] group-hover:text-[#1a1c1a]
+                         dark:text-[#858A94] dark:group-hover:text-[#F1F0EC] transition-colors">
               {c.duree ? formatTime(c.duree) : ''}
             </span>
           </button>

@@ -156,27 +156,25 @@ const titreRescan = $derived(enScan ? `${statut} ${compte}`.trim() : `${$t("side
     </button>
   </div>
 {:else}
-  <!-- Languette : un onglet posé sur le bord de la carte, qui la réduit à une ligne.
-       Elle chevauche le bas de la liste ; autour d'elle, la liste reste visible et cliquable. -->
-  <div class="shrink-0 -mt-7 relative z-10 flex flex-col items-center pointer-events-none">
-  <button
-    type="button"
-    class="pointer-events-auto relative z-10 -mb-px w-10 h-4 flex items-center justify-center rounded-t-lg cursor-pointer
-           bg-(--sb-pied) border border-b-0 border-(--sb-piedbd) text-(--sb-mu) hover:text-(--sb-tx) transition-colors"
-    onclick={toggleCollapsed}
-    title={reduit ? $t("sidebar.footer_expand") : $t("sidebar.footer_collapse")}
-    aria-label={reduit ? $t("sidebar.footer_expand") : $t("sidebar.footer_collapse")}
-    aria-expanded={!reduit}
-  >
-    <Icon icon={reduit ? "material-symbols:keyboard-arrow-up-rounded" : "material-symbols:keyboard-arrow-down-rounded"} width="16" />
-  </button>
-
-  <!-- Grille de trois colonnes : avatar et point, nom et état, boutons. Chaque
-       ligne porte ses actions : le profil ⚙, la synchronisation 📁 ⟳. -->
+  <!-- Pied dédié sous la liste (sans chevauchement sur Pinned Albums). -->
+  <div class="shrink-0 pt-2 border-t border-(--sb-sep) relative z-10 flex flex-col">
   <div
-    class="sb-pied-carte pointer-events-auto relative overflow-hidden w-full flex flex-col rounded-[14px] border border-(--sb-piedbd)"
+    class="sb-pied-carte relative overflow-hidden w-full flex flex-col rounded-[14px] border border-(--sb-piedbd)"
     style="--profil: {couleur};"
   >
+    <div class="flex items-center justify-between px-2.5 pt-1.5">
+      <span class="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-(--sb-mu) truncate">{$t("sidebar.profile_active")}</span>
+      <button
+        type="button"
+        class="w-6 h-5 flex items-center justify-center rounded-md cursor-pointer text-(--sb-mu) hover:text-(--sb-tx) hover:bg-(--sb-s2) transition-colors"
+        onclick={toggleCollapsed}
+        title={reduit ? $t("sidebar.footer_expand") : $t("sidebar.footer_collapse")}
+        aria-label={reduit ? $t("sidebar.footer_expand") : $t("sidebar.footer_collapse")}
+        aria-expanded={!reduit}
+      >
+        <Icon icon={reduit ? "material-symbols:keyboard-arrow-up-rounded" : "material-symbols:keyboard-arrow-down-rounded"} width="15" />
+      </button>
+    </div>
     {#if reduit}
       <!-- Réduit : une ligne, qui se redéplie au clic. -->
       <button

@@ -2,7 +2,17 @@
   import { t } from "#lib/i18n";
   // Barre de progression du lecteur : rail fin qui s'épaissit au survol, remplissage à la couleur du morceau.
   // `marks` (en %) : débuts de chapitres, découpés dans le rail.
-  let { position = 0, marks = [], onseek }: { position?: number; marks?: number[]; onseek?: (percent: number) => void } = $props();
+  let {
+    position = 0,
+    marks = [],
+    onseek,
+    variant = "dock",
+  }: {
+    position?: number;
+    marks?: number[];
+    onseek?: (percent: number) => void;
+    variant?: "dock" | "immersive";
+  } = $props();
 
   const masque = $derived.by(() => {
     const stops = marks
@@ -44,13 +54,21 @@
 </script>
 
 <div class="group/progress relative w-full h-4.5 flex items-center">
-  <div class="relative w-full h-0.75 group-hover/progress:h-1.25 transition-[height] duration-150">
-    <div class="absolute inset-0 rounded-full overflow-hidden bg-(--lc-rail)" style={masque}>
-      <div class="absolute inset-y-0 left-0 rounded-full bg-(--lc-acc)" style:width="{localPosition}%"></div>
+  <div class="relative w-full {variant === 'immersive' ? 'h-1 group-hover/progress:h-1.5' : 'h-0.75 group-hover/progress:h-1.25'} transition-[height] duration-150">
+    <div
+      class="absolute inset-0 rounded-full overflow-hidden bg-(--lc-rail)"
+      style={masque}
+    >
+      <div
+        class="absolute inset-y-0 left-0 rounded-full bg-(--lc-acc)"
+        style:width="{localPosition}%"
+      ></div>
     </div>
     <div
-      class="absolute top-1/2 w-3 h-3 -mt-1.5 -ml-1.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5)]
-             opacity-0 group-hover/progress:opacity-100 transition-opacity duration-150 pointer-events-none"
+      class="absolute top-1/2 w-3 h-3 -mt-1.5 -ml-1.5 rounded-full shadow-[0_1px_4px_rgba(0,0,0,0.4)] pointer-events-none
+             {variant === 'immersive'
+               ? 'bg-[#14161A] dark:bg-[#F1F0EC] ring-2 ring-white/80 dark:ring-black/25 opacity-100 scale-100 group-hover/progress:scale-125 transition-transform duration-150'
+               : 'bg-white opacity-0 group-hover/progress:opacity-100 transition-opacity duration-150'}"
       style:left="{localPosition}%"
     ></div>
   </div>

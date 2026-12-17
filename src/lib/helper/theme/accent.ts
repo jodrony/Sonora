@@ -1,20 +1,16 @@
 // Couleur d'accent : une palette de 11 nuances calculée en OKLCH depuis la couleur choisie.
 // Le niveau 500 est la couleur elle-même ; vide ou vert d'origine = palette d'origine.
 
-export const DEFAULT_ACCENT = "#22c55e";
+export const DEFAULT_ACCENT = "#d6be96";
 export const ACCENT_STORAGE_KEY = "rustmusic:accent";
 
 export const ACCENT_PRESETS = [
-  { hex: "#22c55e", labelKey: "settings.accent_green" },
-  { hex: "#14b8a6", labelKey: "settings.accent_teal" },
-  { hex: "#06b6d4", labelKey: "settings.accent_cyan" },
-  { hex: "#3b82f6", labelKey: "settings.accent_blue" },
-  { hex: "#6366f1", labelKey: "settings.accent_indigo" },
-  { hex: "#a855f7", labelKey: "settings.accent_purple" },
-  { hex: "#ec4899", labelKey: "settings.accent_pink" },
-  { hex: "#ef4444", labelKey: "settings.accent_red" },
-  { hex: "#f97316", labelKey: "settings.accent_orange" },
-  { hex: "#f59e0b", labelKey: "settings.accent_amber" },
+  { hex: "#d6be96", label: "Champagne Sand" },
+  { hex: "#a9c2de", label: "Periwinkle Ice" },
+  { hex: "#dca8b4", label: "Dusty Rose" },
+  { hex: "#a4c8b4", label: "Sage Mist" },
+  { hex: "#beb2df", label: "Soft Lavender" },
+  { hex: "#e2b49a", label: "Warm Peach" },
 ];
 
 const SHADES = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"] as const;
@@ -65,17 +61,21 @@ function toHex(color: Oklch): string {
 
 /** Variables CSS de la palette (--acc-50 … --acc-950, --acc-on). */
 export function accentVariables(hex: string): Record<string, string> {
-  const base = hexToOklch(hex);
+  const raw = hexToOklch(hex);
+  const alreadyPastel = raw.c <= 0.088 && raw.l >= 0.72;
+  const base: Oklch = alreadyPastel
+    ? raw
+    : { l: Math.min(0.84, Math.max(raw.l, 0.76)), c: Math.min(raw.c, 0.082), h: raw.h };
+  const pastelHex = alreadyPastel ? hex : toHex(base);
   const vars: Record<string, string> = {};
   SHADES.forEach((shade, i) => {
     const d = LIGHTNESS_DELTA[i];
     // Clairs jusqu'à 0,985, sombres jusqu'à 0,2 : la palette reste ordonnée quelle que soit la couleur.
     const l = d >= 0 ? base.l + d * ((0.985 - base.l) / 0.259) : base.l + d * ((base.l - 0.2) / 0.457);
-    vars[`--acc-${shade}`] = shade === "500" ? hex : toHex({ l, c: base.c * CHROMA_RATIO[i], h: base.h });
+    vars[`--acc-${shade}`] = shade === "500" ? pastelHex : toHex({ l, c: base.c * CHROMA_RATIO[i], h: base.h });
   });
-  // Texte posé sur l'accent : sombre sur une couleur claire, blanc sinon (le 600 sert en thème clair).
-  const l600 = hexToOklch(vars["--acc-600"]).l;
-  vars["--acc-on"] = l600 >= 0.6 ? toHex({ l: 0.18, c: 0.04, h: base.h }) : "#ffffff";
+  // Texte posé sur l'accent : charcoal profond pour un contraste net sur les pastilles pastel.
+  vars["--acc-on"] = "#121418";
   return vars;
 }
 
@@ -86,7 +86,7 @@ export function isValidAccent(hex: string | undefined): hex is string {
 /** Applique l'accent sur <html> et le retient pour l'écran de chargement du prochain lancement. */
 export function applyAccent(hex: string | undefined): void {
   const root = document.documentElement;
-  const custom = isValidAccent(hex) && hex.toLowerCase() !== DEFAULT_ACCENT;
+  const custom = isValidAccent(hex) && hex.toLowerCase() !== DEFAULT_ACCENT.toLowerCase();
   const vars = custom ? accentVariables(hex.toLowerCase()) : {};
   for (const shade of [...SHADES, "on"]) root.style.removeProperty(`--acc-${shade}`);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);

@@ -37,7 +37,7 @@ const PAR_CLE = new Map(ONGLETS_BIBLIOTHEQUE.map((o) => [o.key, o]));
 /** Où les sections sont proposées. */
 export type PlacementOnglets = "sidebar" | "top" | "both";
 
-export const PLACEMENT_PAR_DEFAUT: PlacementOnglets = "both";
+export const PLACEMENT_PAR_DEFAUT: PlacementOnglets = "sidebar";
 
 export function readPlacement(brut: string | undefined): PlacementOnglets {
   return brut === "sidebar" || brut === "top" || brut === "both"

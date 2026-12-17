@@ -33,8 +33,8 @@ function navigateTab(key: LibraryTabKey) {
 }
 
 const onglet = "relative flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full text-xs md:text-sm font-medium transition-all duration-200 cursor-pointer whitespace-nowrap";
-const actif = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-[0_0_0_1px_rgba(16,185,129,0.25)]";
-const inactif = "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/60";
+const actif = "bg-(--acc-500)/14 text-(--rg-gtx) dark:text-(--acc-300) shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--acc-500)_36%,transparent)]";
+const inactif = "text-neutral-600 dark:text-[#858A94] hover:text-neutral-900 dark:hover:text-[#F1F0EC] hover:bg-black/5 dark:hover:bg-white/6";
 </script>
 
 <!-- Marge de 2 px : le défilement coupait le liseré de l'onglet actif au bord gauche. -->
@@ -55,7 +55,7 @@ const inactif = "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral
       <span class="hidden sm:inline">{$t(tab.labelKey)}</span>
 
       {#if courant === tab.key}
-        <span class="absolute inset-0 rounded-full bg-emerald-500/5 pointer-events-none"></span>
+        <span class="absolute inset-0 rounded-full bg-(--acc-500)/6 pointer-events-none"></span>
       {/if}
     </button>
   {/each}

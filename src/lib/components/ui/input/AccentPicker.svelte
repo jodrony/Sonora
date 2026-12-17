@@ -20,26 +20,26 @@
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-label={$t(preset.labelKey)}
-      title={$t(preset.labelKey)}
-      class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-transform hover:scale-110
+      aria-label={preset.label}
+      title={preset.label}
+      class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-transform hover:scale-110 border border-white/15
              {selected ? 'ring-2 ring-offset-2 ring-(--rg-tx) ring-offset-(--rg-carte)' : ''}"
       style="background: {preset.hex}"
       onclick={() => onchange(preset.hex === DEFAULT_ACCENT ? "" : preset.hex)}
     >
-      {#if selected}<Icon icon="material-symbols:check-rounded" width="18" class="text-white drop-shadow" />{/if}
+      {#if selected}<Icon icon="material-symbols:check-rounded" width="18" class="text-[#121418]" />{/if}
     </button>
   {/each}
 
   <!-- Couleur libre : la roue du système, sous une pastille arc-en-ciel (ou la couleur choisie). -->
   <label
-    class="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-transform hover:scale-110
+    class="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-transform hover:scale-110 border border-white/15
            {isCustom ? 'ring-2 ring-offset-2 ring-(--rg-tx) ring-offset-(--rg-carte)' : ''}"
-    style="background: {isCustom || preview ? (preview ?? current) : 'conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444)'}"
+    style="background: {isCustom || preview ? (preview ?? current) : 'conic-gradient(#e2b49a, #d6be96, #a4c8b4, #a9c2de, #beb2df, #dca8b4, #e2b49a)'}"
     title={$t("settings.accent_custom")}
   >
-    {#if isCustom}<Icon icon="material-symbols:check-rounded" width="18" class="text-white drop-shadow" />
-    {:else}<Icon icon="material-symbols:add-rounded" width="18" class="text-white drop-shadow" />{/if}
+    {#if isCustom}<Icon icon="material-symbols:check-rounded" width="18" class="text-[#121418]" />
+    {:else}<Icon icon="material-symbols:add-rounded" width="18" class="text-[#121418]" />{/if}
     <input
       type="color"
       class="absolute inset-0 opacity-0 cursor-pointer"

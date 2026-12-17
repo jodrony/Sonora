@@ -58,16 +58,16 @@ const visibilite = ['flex', 'flex', 'flex', 'hidden @6xl:flex', 'hidden @7xl:fle
 // Avec pochette, la carte prend le fond du hero (pochette floutée) : sombre, texte clair.
 const STYLES = {
   fond: {
-    carte: "bg-[#121614] border-white/10",
-    titre: "text-white", sous: "text-white/70", survol: "hover:text-white", surtitre: "text-accent-400",
-    boutonFond: "bg-white/10 hover:bg-white/16", boutonTexte: "text-white",
+    carte: "bg-[#14161A] border-white/10",
+    titre: "text-[#F1F0EC]", sous: "text-[#A7B7C9]", survol: "hover:text-white", surtitre: "text-(--acc-400)",
+    boutonFond: "bg-white/10 hover:bg-white/16", boutonTexte: "text-[#F1F0EC]",
   },
   uni: {
-    carte: "bg-neutral-50 border-neutral-200 dark:bg-[#131715] dark:border-[#1f2522]",
-    titre: "text-neutral-900 dark:text-[#f2f5f3]", sous: "text-neutral-500 dark:text-[#9aa39e]",
-    survol: "hover:text-neutral-900 dark:hover:text-white", surtitre: "text-emerald-600 dark:text-accent-500",
-    boutonFond: "bg-neutral-900/6 hover:bg-neutral-900/10 dark:bg-[#1e2421] dark:hover:bg-[#262d29]",
-    boutonTexte: "text-neutral-900 dark:text-[#f2f5f3]",
+    carte: "bg-neutral-50 border-neutral-200 dark:bg-[#14161A] dark:border-white/8",
+    titre: "text-neutral-900 dark:text-[#F1F0EC]", sous: "text-neutral-500 dark:text-[#858A94]",
+    survol: "hover:text-neutral-900 dark:hover:text-white", surtitre: "text-accent-700 dark:text-(--acc-400)",
+    boutonFond: "bg-neutral-900/6 hover:bg-neutral-900/10 dark:bg-white/8 dark:hover:bg-white/14",
+    boutonTexte: "text-neutral-900 dark:text-[#F1F0EC]",
   },
 };
 
@@ -98,14 +98,14 @@ function openMenu(e: MouseEvent, track: RecentFileListView) {
 {@const c = vedette.thumbnail_path ? STYLES.fond : STYLES.uni}
 <section id="recemment-joues" class="scroll-mt-6 flex flex-col gap-5">
   <div class="flex items-baseline justify-between gap-4">
-    <h2 class="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">{$t('home.recently_played')}</h2>
-    <div class="flex items-center gap-6">
+    <h2 class="text-[22px] font-bold tracking-tight text-neutral-900 dark:text-[#F1F0EC]">{$t('home.recently_played')}</h2>
+    <div class="flex items-center gap-5 shrink-0">
       <button type="button" onclick={() => recent.clearRecent()}
-              class="text-sm text-neutral-500 dark:text-[#9aa39e] hover:text-neutral-800 dark:hover:text-neutral-200 cursor-pointer transition-colors">
+              class="text-sm text-neutral-500 dark:text-[#858A94] hover:text-neutral-800 dark:hover:text-[#F1F0EC] cursor-pointer transition-colors">
         {$t('home.clear_history')}
       </button>
       <button type="button" onclick={() => goto('/playlist/recent')}
-              class="text-sm font-semibold text-emerald-600 dark:text-accent-500 hover:underline cursor-pointer">
+              class="text-sm font-semibold text-accent-700 dark:text-(--acc-400) hover:underline cursor-pointer">
         {$t('home.see_all')}
       </button>
     </div>
@@ -126,13 +126,13 @@ function openMenu(e: MouseEvent, track: RecentFileListView) {
 
       <div class="relative flex items-center gap-4.5 min-w-0">
         <button type="button" onclick={() => play('vedette', vedette.path)} aria-label={titre}
-                class="group relative w-30 h-30 rounded-[10px] overflow-hidden shrink-0 cursor-pointer
-                       bg-neutral-200 dark:bg-neutral-800 shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+                class="group relative w-26 h-26 rounded-[10px] overflow-hidden shrink-0 cursor-pointer
+                       bg-neutral-200 dark:bg-[#14161A] shadow-[0_10px_28px_rgba(0,0,0,0.4)]">
           {#if vedette.thumbnail_path}
             <CoverImg path={vedette.thumbnail_path} size="2x" class="w-full h-full object-cover" />
           {:else}
             <span class="w-full h-full flex items-center justify-center">
-              <Icon icon="lucide:music" width={32} class="text-neutral-400" />
+              <Icon icon="lucide:disc-3" width={32} class="text-neutral-400 dark:text-[#858A94]/65" />
             </span>
           {/if}
           <span class="absolute inset-0 flex items-center justify-center bg-black/40 text-white
@@ -141,13 +141,13 @@ function openMenu(e: MouseEvent, track: RecentFileListView) {
           </span>
         </button>
 
-        <div class="flex flex-col gap-1 min-w-0">
-          <span class="text-[12px] font-bold uppercase tracking-widest truncate {c.surtitre}">
+        <div class="flex flex-col gap-1 min-w-0 flex-1">
+          <span class="text-[11.5px] font-bold uppercase tracking-widest truncate {c.surtitre}">
             {$t('home.played_ago').replace('{ago}', ilYA(vedette.last_played_at, $currentLocale, "short"))}
           </span>
           {@render lien(titre, trackLink(lieu),
-            `text-[24px] font-extrabold tracking-[-0.01em] leading-[1.1] line-clamp-2 ${c.titre}`, c.survol)}
-          <span class="text-[15px] truncate {c.sous}">
+            `text-[20px] font-bold tracking-[-0.015em] leading-[1.15] line-clamp-2 ${c.titre}`, c.survol)}
+          <span class="text-[13.5px] truncate {c.sous}">
             {@render lien(readableArtists(vedette.artist), artistLink(lieu), "", c.survol)}{#if vedette.artist && vedette.album}{" · "}{/if}{@render lien(vedette.album, albumLink(lieu), "", c.survol)}
           </span>
         </div>
@@ -186,14 +186,14 @@ function openMenu(e: MouseEvent, track: RecentFileListView) {
                class="flex-col gap-2 min-w-0 {visibilite[i] ?? 'flex'}">
             <button type="button" onclick={() => play(a.cle, a.pistes[0].path)}
                     title={$t('home.resume_album')} aria-label="{$t('home.resume_album')} : {a.album}"
-                    class="group relative aspect-square rounded-[10px] overflow-hidden cursor-pointer
-                           bg-neutral-200 dark:bg-neutral-800 shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                    class="group relative aspect-square rounded-[12px] overflow-hidden cursor-pointer
+                           bg-neutral-200 dark:bg-[#14161A] border border-black/6 dark:border-white/8 shadow-[0_8px_24px_rgba(0,0,0,0.28)]
                            transition-transform duration-300 hover:-translate-y-1">
               {#if a.pochette}
                 <CoverImg path={a.pochette} size="2x" class="w-full h-full object-cover" />
               {:else}
                 <span class="w-full h-full flex items-center justify-center">
-                  <Icon icon="lucide:disc-3" width={36} class="text-neutral-400" />
+                  <Icon icon="lucide:disc-3" width={36} class="text-neutral-400 dark:text-[#858A94]/65" />
                 </span>
               {/if}
               <span class="absolute inset-0 flex items-center justify-center bg-black/30

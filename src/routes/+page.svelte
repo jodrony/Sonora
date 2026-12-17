@@ -71,10 +71,10 @@ function addMusic() {
 }
 </script>
 
-<div class="home-maquette py-6 px-4 md:px-10 h-full overflow-y-auto overscroll-contain scrollbar-app">
-  <div class="@container max-w-[1400px] mx-auto flex flex-col gap-10 pb-10">
+<div class="home-maquette py-5 px-4 md:px-10 h-full overflow-y-auto overscroll-contain scrollbar-app">
+  <div class="@container max-w-[1400px] mx-auto flex flex-col gap-8 pb-10">
 
-    <div class="-mb-4">
+    <div class="-mb-2">
       <HomeHeader nom={profil?.name} {libraryId} {stats} onajouter={addMusic}
                   sousTitre={accueilVide ? (distante ? $t('servers.home_subtitle') : $t('home_welcome.subtitle')) : null} bouton={!accueilVide} />
     </div>

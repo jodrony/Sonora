@@ -59,24 +59,36 @@ function nav(path: string) {
 </script>
 
 {#if tuiles.length > 0}
-<nav class="grid {replie ? 'grid-cols-[48px] gap-1.5 justify-center' : 'grid-cols-3 gap-1.5'}">
-  {#each tuiles as tuile (tuile.cle)}
-    <button
-      type="button"
-      class="flex flex-col items-center justify-center gap-1 rounded-xl border cursor-pointer transition-colors
-             text-xs font-semibold {replie ? 'w-12 h-12' : 'h-16.5 px-1'}
-             {tuile.actif
-               ? 'bg-(--sb-gbg) border-(--sb-gbd) text-(--sb-g)'
-               : 'bg-(--sb-s1) border-(--sb-bd) text-(--sb-tx2) hover:border-(--sb-bd2) hover:text-(--sb-tx)'}"
-      onclick={tuile.aller}
-      title={tuile.label}
-      aria-current={tuile.actif ? "page" : undefined}
-    >
-      <Icon icon={tuile.icone} width="22" class="sb-icone" />
-      {#if !replie}
-        <span class="max-w-full truncate">{tuile.label}</span>
-      {/if}
-    </button>
-  {/each}
-</nav>
+<div class="flex flex-col gap-1">
+  {#if !replie}
+    <div class="px-2 pt-0.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.07em] text-(--sb-hd)">
+      {$t("nav.library")}
+    </div>
+  {/if}
+  <nav class="flex flex-col {replie ? 'items-center gap-1' : 'gap-0.5'}">
+    {#each tuiles as tuile (tuile.cle)}
+      <button
+        type="button"
+        class="sb-nav-item flex items-center cursor-pointer transition-colors
+               {replie
+                 ? 'w-10.5 h-10.5 justify-center rounded-xl'
+                 : 'w-full h-9 px-2.5 gap-2.5 rounded-lg text-[13.5px] font-medium'}
+               {tuile.actif
+                 ? 'is-active bg-(--sb-gbg) text-(--sb-g)'
+                 : 'text-(--sb-tx2) hover:bg-(--sb-hover) hover:text-(--sb-tx)'}"
+        onclick={tuile.aller}
+        title={tuile.label}
+        aria-current={tuile.actif ? "page" : undefined}
+      >
+        <Icon icon={tuile.icone} width="19" class="sb-icone shrink-0" />
+        {#if !replie}
+          <span class="min-w-0 flex-1 text-left truncate">{tuile.label}</span>
+          {#if tuile.actif}
+            <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-85" aria-hidden="true"></span>
+          {/if}
+        {/if}
+      </button>
+    {/each}
+  </nav>
+</div>
 {/if}

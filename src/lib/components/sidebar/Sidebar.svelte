@@ -385,10 +385,10 @@ onMount(() => {
   <!-- ─── Milieu : playlists et épinglés, seule zone qui défile. Repliée, sans
        barre de défilement : elle mangerait la colonne. ─── -->
   <div
-    class="flex flex-col border-t border-(--sb-sep)
+    class="flex flex-col border-t border-(--sb-sep) pt-2
            {replie
              ? 'flex-1 min-h-0 w-full items-center gap-2 py-2 overflow-y-auto overflow-x-hidden [scrollbar-width:none]'
-             : 'flex-[1_0_140px] min-h-35 gap-0.5 -mx-2 px-2 pb-8 overflow-y-auto overflow-x-hidden smart-scroll sb-liste-fondu'}"
+             : 'flex-1 min-h-32 gap-0.5 -mx-2 px-2 pb-3 overflow-y-auto overflow-x-hidden smart-scroll'}"
   >
     {#if edition}
       <!-- ─── Organiser : sections et playlists épinglées, glissées par leur poignée ─── -->

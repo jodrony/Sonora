@@ -6,9 +6,8 @@ import LoadingRing from "#lib/components/ui/loader/LoadingRing.svelte";
 import { t, currentLocale } from "#lib/i18n";
 import PlayerProgressBar from "./PlayerProgressBar.svelte";
 import PlayerSoundBar from "./PlayerSoundBar.svelte";
-import { toggleQueuePanel } from "#lib/stores/queue/queueUi.store";
+import { toggleQueuePanel, queuePanelOpened } from "#lib/stores/queue/queueUi.store";
 import { toggleLyricsPanel, lyricsPanelOpened } from "#lib/stores/lyrics/lyricsPanel.store";
-import LyricsPanel from "#lib/components/lyrics/LyricsPanel.svelte";
 import { player } from "#lib/stores/player/player.store";
 import { queueState } from "#lib/stores/queue/queueState.store";
 import { displayTitle } from "#lib/helper/tools/stringTools";
@@ -193,7 +192,7 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
   {/if}
 {/snippet}
 
-<div class="shrink-0 px-2.5 pt-1.5 pb-2.5">
+<div class="relative z-40 shrink-0 px-2.5 pt-1.5 pb-2.5">
   <!-- Pas d'overflow-hidden : le menu Sortie et le détail de la chaîne débordent vers le haut. -->
   <div class="lecteur relative rounded-[18px]" style:--lh={$couleurMorceau.h} style:--ls={$couleurMorceau.s}>
     <!-- ─── Pochette et titres · commandes et progression · actions ─── -->
@@ -201,13 +200,13 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
       <RadioPlayerBar {ib} {gros} />
     {:else}
     <div
-      class="grid grid-cols-[minmax(220px,1fr)_minmax(300px,1.4fr)_minmax(max-content,1fr)] items-center gap-7 max-[1250px]:gap-5 h-23 pl-2 pr-5
+      class="grid grid-cols-[minmax(180px,1fr)_minmax(260px,1.35fr)_minmax(max-content,1fr)] items-center gap-6 max-[1250px]:gap-4 h-23 pl-2 pr-5
              max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:h-auto max-lg:py-3 max-lg:gap-x-3 max-lg:gap-y-2"
     >
-      <div class="flex items-center gap-4 min-w-0">
+      <div class="flex items-center gap-3.5 min-w-0">
         {#if hasTrack}
           <div class="relative shrink-0">
-            <div class="lecteur-pochette w-19 h-19 rounded-xl overflow-hidden">
+            <div class="lecteur-pochette w-19 h-19 rounded-xl overflow-hidden bg-[#14161A]">
               <ImgZoom src={coverSrc} />
             </div>
             <!-- Pastille de lecture, détourée de la couleur du lecteur. -->
@@ -215,10 +214,10 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
               <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#141816]"></span>
             {/if}
           </div>
-          <div class="min-w-0 flex flex-col gap-0.75 leading-tight">
-            {@render info(trackTitle, "text-[17px] font-bold tracking-[-0.01em] text-(--lc-tx)", trackLink(lieu))}
-            <span class="flex items-center gap-1 min-w-0 text-sm font-medium text-(--lc-tx2) whitespace-nowrap">
-              {#if audioTags?.artist}{@render info(audioTags.artist, "text-(--lc-acc) shrink-0 max-w-[75%]", artistLink(lieu))}{/if}
+          <div class="min-w-0 flex-1 flex flex-col gap-0.75 leading-tight">
+            {@render info(trackTitle, "text-[16.5px] font-bold tracking-[-0.01em] text-(--lc-tx)", trackLink(lieu))}
+            <span class="flex items-center gap-1 min-w-0 overflow-hidden text-sm font-medium text-(--lc-tx2) whitespace-nowrap">
+              {#if audioTags?.artist}{@render info(audioTags.artist, "text-(--lc-acc) shrink-0 max-w-[65%]", artistLink(lieu))}{/if}
               {#if audioTags?.album}
                 <span class="shrink-0 text-(--lc-mu)">·</span>
                 {@render info(audioTags.album, "text-(--lc-mu)", albumLink(lieu))}
@@ -314,7 +313,7 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
             <Icon icon={aime ? "material-symbols-light:favorite-rounded" : "material-symbols-light:favorite-outline-rounded"} width="22" />
           </button>
         {/if}
-        <button type="button" class={ib} title={$t("player.queue")} aria-label={$t("player.queue")} onclick={toggleQueuePanel}>
+        <button type="button" class="{ib} {$queuePanelOpened ? actif : ''}" title={$t("player.queue")} aria-label={$t("player.queue")} aria-pressed={$queuePanelOpened} onclick={toggleQueuePanel}>
           <Icon icon="material-symbols-light:queue-music-rounded" width="22" />
         </button>
         <button type="button" class="{ib} {$lyricsPanelOpened ? actif : ''}" title={$t("player.lyrics")} aria-label={$t("player.lyrics")} aria-pressed={$lyricsPanelOpened}
@@ -328,7 +327,7 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
     {/if}
 
     <!-- ─── Ligne d'état : qualité du son · fichier · chaîne et services ─── -->
-    <div class="flex items-center gap-2.5 h-8 pl-3 pr-2 rounded-b-[18px] text-[11px] text-(--lc-mu) border-t border-(--lc-statut-bd) bg-(--lc-statut)">
+    <div class="flex items-center gap-2.5 h-8 pl-3 pr-2 rounded-b-[18px] text-[11px] text-(--lc-mu) border-t border-(--lc-statut-bd) bg-(--lc-statut) min-w-0 overflow-hidden">
       {#if $radioPlayer.station}
         {@const st = $radioPlayer.station}
         <!-- Radio : format et débit du flux, adresse de la station. -->
@@ -387,7 +386,7 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
         <span class="flex-1 pl-1 text-(--lc-mu2)">{$t("player.inactive")}</span>
       {/if}
 
-      <div class="min-w-0 ml-auto flex items-center gap-1.5">
+      <div class="min-w-0 ml-auto flex items-center gap-1.5 shrink-0">
         {#if chaine && !$networkPlayerStore.selected}
           <button type="button" class="{pastille} {chaine.teinte} {pastilleCliquable}" title={repli ?? $t("pipeline.learn")} onclick={() => goto("/settings/guide")}>
             {#if repli}
@@ -399,11 +398,11 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
         {/if}
         {#if $networkPlayerStore.selected}
           <!-- Lecteur réseau : c'est lui qui décode, la chaîne locale ne s'applique pas. -->
-          <span class="{pastille} {TEINTE.vert} max-w-52 max-[1250px]:hidden" title="{$t('network_player.section')} · {$networkPlayerStore.selected.ip}">
+          <span class="{pastille} {TEINTE.vert} max-w-48 max-[1250px]:hidden" title="{$t('network_player.section')} · {$networkPlayerStore.selected.ip}">
             <Icon icon={networkIcon($networkPlayerStore.selected)} width="14" class="shrink-0" /><span class="truncate">{$networkPlayerStore.selected.name}</span>
           </span>
         {:else if nomSortie}
-          <button type="button" class="{pastille} {TEINTE.bleu} {pastilleCliquable} max-w-44 max-[1250px]:hidden" title={$t("player.output")} onclick={() => goto("/settings/audio")}>
+          <button type="button" class="{pastille} {TEINTE.bleu} {pastilleCliquable} max-w-36 xl:max-w-44 max-[1120px]:hidden" title={$t("player.output")} onclick={() => goto("/settings/audio")}>
             <Icon icon="material-symbols-light:speaker-outline-rounded" width="14" class="shrink-0" /><span class="truncate">{nomSortie}</span>
           </button>
         {/if}
@@ -419,11 +418,9 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
 
     <!-- Détail de la chaîne audio, posé sur le bord haut de la carte. -->
     {#if showPipelinePopover && $playbackPipelineStore}
-      <div class="absolute bottom-full left-2 mb-2 z-50 pointer-events-none">
+      <div class="absolute bottom-full left-2 mb-2 z-[70] pointer-events-none">
         <PipelineInfoPopover info={$playbackPipelineStore} />
       </div>
     {/if}
   </div>
 </div>
-
-<LyricsPanel />

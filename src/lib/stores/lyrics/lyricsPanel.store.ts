@@ -1,25 +1,20 @@
-import { writable } from "svelte/store";
+import {
+  closeNowPlaying,
+  lyricsTabActive,
+  openNowPlaying,
+  toggleNowPlaying,
+} from "#lib/stores/player/nowPlayingOverlay.store";
 
-const STORAGE_KEY = "lyrics-panel-open";
-
-const initial = (() => {
-    try { return localStorage.getItem(STORAGE_KEY) === "true"; }
-    catch { return false; }
-})();
-
-export const lyricsPanelOpened = writable<boolean>(initial);
-
-lyricsPanelOpened.subscribe((v) => {
-    try { localStorage.setItem(STORAGE_KEY, v ? "true" : "false"); }
-    catch {}
-});
+export const lyricsPanelOpened = lyricsTabActive;
 
 export function openLyricsPanel() {
-    lyricsPanelOpened.set(true);
+  openNowPlaying("lyrics");
 }
+
 export function closeLyricsPanel() {
-    lyricsPanelOpened.set(false);
+  closeNowPlaying();
 }
+
 export function toggleLyricsPanel() {
-    lyricsPanelOpened.update((v) => !v);
+  toggleNowPlaying("lyrics");
 }

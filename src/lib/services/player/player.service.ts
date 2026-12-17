@@ -407,6 +407,7 @@ class PlayerService {
                     status: "playing",
                     pathFile: track.path,
                     audioFile,
+                    duration: Number.isFinite(audioFile?.duration) && audioFile.duration >= 0 ? audioFile.duration : (Number.isFinite(track.duration) && (track.duration ?? 0) >= 0 ? (track.duration ?? 0) : 0),
                     trackId: track.queueId,
                     jsPosition: 0,
                     rustPosition: 0,
@@ -470,6 +471,9 @@ class PlayerService {
                 status: "idle",
                 pathFile: track.path,
                 audioFile,
+                duration: Number.isFinite(audioFile?.duration) && audioFile.duration >= 0 ? audioFile.duration : (Number.isFinite(track.duration) && (track.duration ?? 0) >= 0 ? (track.duration ?? 0) : 0),
+                jsPosition: 0,
+                rustPosition: 0,
                 trackId: track.queueId
             });
 
@@ -506,6 +510,7 @@ class PlayerService {
                 status: "playing",
                 pathFile: track.path,
                 audioFile,
+                duration: Number.isFinite(audioFile?.duration) && audioFile.duration >= 0 ? audioFile.duration : (Number.isFinite(track.duration) && (track.duration ?? 0) >= 0 ? (track.duration ?? 0) : 0),
                 trackId: track.queueId,
                 isPreparing: true,
                 jsPosition: 0,
@@ -561,10 +566,12 @@ class PlayerService {
 
     /** L'animation repart du point atteint, au nouveau rythme. */
     private applySpeed(value: number) {
+        const safeSpeed = Number.isFinite(value) && value > 0 ? value : 1;
+        if (!Number.isFinite(basePos) || basePos < 0) basePos = 0;
         if (baseTime > 0) basePos += (Date.now() - baseTime) / 1000 * speed;
         baseTime = Date.now();
-        speed = value;
-        playbackSpeed.set(value);
+        speed = safeSpeed;
+        playbackSpeed.set(safeSpeed);
     }
 
     // ==========================================
@@ -650,12 +657,13 @@ class PlayerService {
     // ⏩ SEEK
     // ==========================================
     async seekTo(positionSeconds: number) {
-        await invoke("seek_to", { position: positionSeconds });
-        player.update({ jsPosition: positionSeconds, rustPosition: positionSeconds });
-        basePos = positionSeconds;
+        const safeTarget = Number.isFinite(positionSeconds) && positionSeconds >= 0 ? positionSeconds : 0;
+        await invoke("seek_to", { position: safeTarget });
+        player.update({ jsPosition: safeTarget, rustPosition: safeTarget });
+        basePos = safeTarget;
         baseTime = Date.now();
         seekPending = true; // Ignorer les prochaines rustPosition stale
-        seekTarget = positionSeconds;
+        seekTarget = safeTarget;
         seekAt = Date.now();
     }
 
@@ -817,7 +825,9 @@ class PlayerService {
         timer = null;
 
         try {
-            const [current, total] = await invoke<[number, number]>("get_progress");
+            const [rawCurrent, rawTotal] = await invoke<[number, number]>("get_progress");
+            const current = Number.isFinite(rawCurrent) && rawCurrent >= 0 ? rawCurrent : 0;
+            const total = Number.isFinite(rawTotal) && rawTotal >= 0 ? rawTotal : (get(player).duration || 0);
 
             // L'aller-retour ci-dessus prend le temps qu'il prend, et la
             // lecture a pu se terminer pendant. Poursuivre reviendrait à
@@ -918,7 +928,8 @@ class PlayerService {
 
         this.stopAnimation();
 
-        basePos = get(player).rustPosition;
+        const initialRust = get(player).rustPosition;
+        basePos = Number.isFinite(initialRust) && initialRust >= 0 ? initialRust : 0;
         baseTime = Date.now();
 
         // Dernière valeur poussée dans le store, et seconde entière déjà
@@ -979,8 +990,10 @@ class PlayerService {
             if (whole !== lastWhole || now - lastPush >= 100) {
                 lastWhole = whole;
                 lastPush = now;
+                const safePos = Number.isFinite(pos) && pos >= 0 ? pos : 0;
+                const safeDuration = Number.isFinite(p.duration) && p.duration > 0 ? p.duration : 0;
                 player.update({
-                    jsPosition: Math.min(pos, p.duration)
+                    jsPosition: safeDuration > 0 ? Math.min(safePos, safeDuration) : safePos
                 });
             }
 
