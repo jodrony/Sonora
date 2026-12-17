@@ -5,6 +5,18 @@
 
 @theme {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  /* SONORA — Liquid Glass · Audiophile Edition palette */
+  --color-sonora-obsidian: #0B0C0E;
+  --color-sonora-graphite: #17191D;
+  --color-sonora-glass: #292C32;
+  --color-sonora-champagne: #C9A779;
+  --color-sonora-ivory: #F1F0EC;
+  --color-sonora-silver: #858A94;
+  --color-sonora-ice: #A7B7C9;
+
   /* Couleur d'accent : le vert de la marque, sauf si l'utilisateur en choisit une autre (--acc-*). */
   --color-accent-50: var(--acc-50, #f0fdf4);
   --color-accent-100: var(--acc-100, #dcfce7);
@@ -20,7 +32,11 @@
 }
 
 html {
-  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -974,4 +990,157 @@ html, body {
   --sb-g: var(--acc-400); --sb-point: var(--acc-500);
   --sb-gbg: color-mix(in oklab, var(--acc-500) 18%, #0b0d0c);
   --sb-gbd: color-mix(in oklab, var(--acc-500) 30%, #0b0d0c);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SONORA — Liquid Glass · Audiophile Edition (Tokens & Glass Utilities)
+   ═══════════════════════════════════════════════════════════════════════════
+   Performance & visual guardrails (see UI_RULES.md & SONORA_DESIGN.md):
+   - Apply .sonora-glass* ONLY on small floating surfaces (sidebar, bottom dock,
+     volume popover, queue, lyrics overlay) — NEVER on scrollable library grids.
+   - Zero continuous ambient animations or gradient loops.
+   - Solid translucent/opaque fallbacks when backdrop-filter is unsupported,
+     light-effects mode is enabled, or high-contrast mode is active. */
+:root {
+  /* Core Palette */
+  --sonora-obsidian: #0B0C0E;
+  --sonora-graphite: #17191D;
+  --sonora-glass-base: #292C32;
+  --sonora-glass-rgb: 41, 44, 50;
+  --sonora-champagne: #C9A779;
+  --sonora-ivory: #F1F0EC;
+  --sonora-silver: #858A94;
+  --sonora-ice: #A7B7C9;
+  --sonora-highlight: #FFFFFF;
+
+  /* Editorial Typography Defaults */
+  --sonora-font-sans: 'Inter Variable', system-ui, sans-serif;
+  --sonora-font-display: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif;
+  --sonora-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --sonora-tracking-display: -0.025em;
+  --sonora-tracking-label: 0.08em;
+  --sonora-leading-editorial: 1.35;
+
+  /* Liquid Glass Material Tokens */
+  --sonora-glass-blur-sm: 16px;
+  --sonora-glass-blur: 20px;
+  --sonora-glass-blur-lg: 24px;
+  --sonora-glass-bg-subtle: rgba(41, 44, 50, 0.70);
+  --sonora-glass-bg: rgba(41, 44, 50, 0.78);
+  --sonora-glass-bg-elevated: rgba(41, 44, 50, 0.85);
+  --sonora-glass-fallback: rgba(41, 44, 50, 0.96);
+  --sonora-glass-border-subtle: rgba(255, 255, 255, 0.08);
+  --sonora-glass-border: rgba(255, 255, 255, 0.10);
+  --sonora-glass-border-strong: rgba(255, 255, 255, 0.12);
+  --sonora-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --sonora-shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.30);
+  --sonora-shadow-md: 0 16px 40px rgba(0, 0, 0, 0.42), 0 4px 12px rgba(0, 0, 0, 0.24);
+  --sonora-shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.52), 0 6px 18px rgba(0, 0, 0, 0.28);
+  --sonora-transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Editorial Typography Helpers */
+.sonora-display {
+  font-family: var(--sonora-font-display);
+  letter-spacing: var(--sonora-tracking-display);
+  line-height: 1.15;
+}
+
+.sonora-editorial-body {
+  font-family: var(--sonora-font-sans);
+  line-height: var(--sonora-leading-editorial);
+}
+
+.sonora-eyebrow {
+  font-family: var(--sonora-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: var(--sonora-tracking-label);
+  text-transform: uppercase;
+  color: var(--sonora-silver);
+}
+
+.sonora-numeric {
+  font-family: var(--sonora-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floating Glass Surfaces (16px-24px blur + solid fallback) */
+.sonora-glass,
+.sonora-glass-subtle,
+.sonora-glass-elevated {
+  background-color: var(--sonora-glass-fallback);
+  border: 1px solid var(--sonora-glass-border);
+  box-shadow: var(--sonora-glass-inset), var(--sonora-shadow-md);
+  color: var(--sonora-ivory);
+  transition:
+    background-color var(--sonora-transition),
+    border-color var(--sonora-transition),
+    box-shadow var(--sonora-transition);
+}
+
+.sonora-glass-subtle {
+  border-color: var(--sonora-glass-border-subtle);
+  box-shadow: var(--sonora-glass-inset), var(--sonora-shadow-sm);
+}
+
+.sonora-glass-elevated {
+  border-color: var(--sonora-glass-border-strong);
+  box-shadow: var(--sonora-glass-inset), var(--sonora-shadow-lg);
+}
+
+@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+  .sonora-glass {
+    background-color: var(--sonora-glass-bg);
+    -webkit-backdrop-filter: blur(var(--sonora-glass-blur)) saturate(140%);
+    backdrop-filter: blur(var(--sonora-glass-blur)) saturate(140%);
+  }
+
+  .sonora-glass-subtle {
+    background-color: var(--sonora-glass-bg-subtle);
+    -webkit-backdrop-filter: blur(var(--sonora-glass-blur-sm)) saturate(130%);
+    backdrop-filter: blur(var(--sonora-glass-blur-sm)) saturate(130%);
+  }
+
+  .sonora-glass-elevated {
+    background-color: var(--sonora-glass-bg-elevated);
+    -webkit-backdrop-filter: blur(var(--sonora-glass-blur-lg)) saturate(150%);
+    backdrop-filter: blur(var(--sonora-glass-blur-lg)) saturate(150%);
+  }
+}
+
+/* Solid fallback when GPU light-effects, high-contrast, or reduced-transparency is active */
+:root[data-effets="legers"] .sonora-glass,
+:root[data-effets="legers"] .sonora-glass-subtle,
+:root[data-effets="legers"] .sonora-glass-elevated,
+:root[data-contrast="high"] .sonora-glass,
+:root[data-contrast="high"] .sonora-glass-subtle,
+:root[data-contrast="high"] .sonora-glass-elevated {
+  background-color: var(--sonora-glass-base);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-contrast="high"] .sonora-glass,
+:root[data-contrast="high"] .sonora-glass-subtle,
+:root[data-contrast="high"] .sonora-glass-elevated {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sonora-glass,
+  .sonora-glass-subtle,
+  .sonora-glass-elevated {
+    background-color: var(--sonora-glass-base);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sonora-glass,
+  .sonora-glass-subtle,
+  .sonora-glass-elevated {
+    transition: none;
+  }
 }
