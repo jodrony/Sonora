@@ -25,7 +25,10 @@ jobs:
         run: npm ci
 
       - name: Build SONORA Windows installer
-        run: npm run tauri build
+        shell: bash
+        run: |
+          echo '{"bundle":{"createUpdaterArtifacts":false}}' > tauri.ci.conf.json
+          npm run tauri -- build --config tauri.ci.conf.json
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
