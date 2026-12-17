@@ -83,7 +83,7 @@
   });
 </script>
 
-<div class="w-80 p-1.5 rounded-[14px] border text-left bg-(--lc-menu) border-(--lc-menu-bd) shadow-[0_18px_40px_rgba(0,0,0,0.35)] text-(--lc-tx)">
+<div class="sonora-glass-elevated w-80 p-1.5 rounded-[16px] text-left">
   <div class="flex items-center justify-between gap-2 px-2.5 pt-1.5 pb-1.5">
     <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-(--lc-mu)">{$t("player.audio_chain")}</p>
     {#if etat}

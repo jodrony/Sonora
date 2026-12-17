@@ -24,7 +24,7 @@ let status = $derived($lecture.status);
 const statusMap: Record<PlayerStatus, { label: string; class: string }> = {
   playing: {
     label: "queue_panel.status_playing",
-    class: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+    class: "bg-accent-500/15 text-accent-600 dark:text-accent-400"
   },
   paused: {
     label: "home.paused",
@@ -114,9 +114,8 @@ function handleRelease() {
   type="button"
   aria-label={$t("queue_panel.close")}
   class="fixed inset-0 z-40
-         bg-black/30 dark:bg-black/50
-         backdrop-blur-md
-         transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]"
+         bg-black/35 dark:bg-black/55
+         transition-opacity duration-200 ease-out"
   class:opacity-100={$queuePanelOpened}
   class:opacity-0={!$queuePanelOpened}
   class:pointer-events-auto={$queuePanelOpened}
@@ -127,54 +126,35 @@ function handleRelease() {
 <!-- ==================== PANEL ==================== -->
 <aside
   class="
-    fixed right-0 top-0 z-50 h-dvh
-    w-full sm:w-110
-    bg-white dark:bg-[#0c0c0e]
-    border-l border-black/4 dark:border-white/6
-    shadow-[-8px_0_40px_rgba(0,0,0,0.08)] dark:shadow-[-8px_0_60px_rgba(0,0,0,0.5)]
-    transform transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]
-    overflow-hidden
+    sonora-glass-elevated
+    fixed right-0 top-0 sm:top-3 sm:right-3 z-50 h-dvh sm:h-[calc(100dvh-1.5rem)]
+    w-full sm:w-110 sm:rounded-2xl
+    flex flex-col overflow-hidden
   "
   class:translate-x-0={$queuePanelOpened}
-  class:translate-x-full={!$queuePanelOpened}
+  class:translate-x-[calc(100%+1.5rem)]={!$queuePanelOpened}
   aria-hidden={!$queuePanelOpened}
   inert={!$queuePanelOpened}
 >
 
-  <!-- Ambient glow (visible only when playing) -->
-  {#if status === "playing" && currentTrack}
-    <div class="absolute top-0 left-0 right-0 h-72 pointer-events-none opacity-30 dark:opacity-20
-                bg-linear-to-b from-emerald-500/20 via-emerald-500/5 to-transparent
-                transition-opacity duration-1000"></div>
-  {/if}
-
   <!-- ==================== HEADER ==================== -->
-  <div class="relative top-0 z-20 flex items-center justify-between px-6 py-5
-              bg-white/80 dark:bg-[#0c0c0e]/80 backdrop-blur-xl
-              border-b border-black/4 dark:border-white/6">
-
-    <!-- Shimmer accent line -->
-    {#if monte}
-      <div class="absolute bottom-0 left-0 right-0 h-px
-                  bg-linear-to-r from-transparent via-emerald-500/30 to-transparent
-                  animate-[shimmer_4s_ease-in-out_infinite]"
-           style="background-size: 200% 100%;"></div>
-    {/if}
+  <div class="relative shrink-0 z-20 flex items-center justify-between px-6 py-5
+              bg-white/45 dark:bg-white/[0.03]
+              border-b border-black/6 dark:border-white/8">
 
     <div class="flex flex-col gap-1">
-      <h2 class="text-[15px] font-bold tracking-tight text-neutral-900 dark:text-white">
+      <h2 class="sonora-display text-[15px] font-bold text-neutral-900 dark:text-[#F1F0EC]">
         {$t("queue_panel.title")}
       </h2>
       <div class="flex items-center gap-2">
-        <span class="text-[11px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">
+        <span class="text-[11px] font-semibold text-neutral-400 dark:text-[#858A94] tabular-nums">
           {$t(totalTracks > 1 ? "queue_panel.tracks_n" : "queue_panel.tracks_one").replace("{n}", totalTracks.toLocaleString($currentLocale))}
         </span>
         <!-- Status pill -->
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {statusClass}">
           {#if status === "playing"}
             <span class="relative flex h-1.5 w-1.5">
-              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
-              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent-500"></span>
             </span>
           {/if}
           {$t(statusLabel)}
@@ -189,16 +169,16 @@ function handleRelease() {
           onclick={() => playerService.handleTogglePlay()}
           class="group flex items-center justify-center h-9 w-9
                  rounded-xl
-                 bg-emerald-500/10 dark:bg-emerald-500/10
-                 hover:bg-emerald-500/20 dark:hover:bg-emerald-500/20
-                 border border-emerald-500/20 hover:border-emerald-500/30
+                 bg-accent-500/12 dark:bg-accent-500/14
+                 hover:bg-accent-500/22 dark:hover:bg-accent-500/24
+                 border border-accent-500/25 hover:border-accent-500/40
                  transition-all duration-200 cursor-pointer"
           aria-label={status === 'playing' ? $t("home.pause_short") : $t("home.play")}
           title={status === 'playing' ? $t("home.pause_short") : $t("home.play")}
         >
           <Icon icon={status === 'playing' ? 'lucide:pause' : 'lucide:play'}
             width="15" height="15"
-            class="text-emerald-500 {status !== 'playing' ? 'ml-0.5' : ''}" />
+            class="text-accent-600 dark:text-accent-400 {status !== 'playing' ? 'ml-0.5' : ''}" />
         </button>
       {/if}
       {#if queueTrackList.length > 0}
@@ -240,11 +220,11 @@ function handleRelease() {
   </div>
 
   <!-- ==================== CONTENT ==================== -->
-  <div class="scrollbar-app relative w-full h-[calc(100dvh-85px)] overflow-y-auto px-4 pb-16">
+  <div class="scrollbar-app relative w-full flex-1 min-h-0 overflow-y-auto px-4 pb-10">
 
     <!-- ===== CURRENT TRACK ===== -->
     {#if monte && currentTrack}
-      <div class="mt-6 mb-8 px-2">
+      <div class="mt-5 mb-7 px-2">
         <NowPlayingCard variant="default" />
       </div>
     {/if}
@@ -256,8 +236,8 @@ function handleRelease() {
     {#if monte && upcomingTracks.length > 0}
       <div class="sticky top-0 z-10 mb-1
                   flex items-center justify-between
-                  bg-white/90 dark:bg-[#0c0c0e]/90 backdrop-blur-xl
-                  px-2 py-3">
+                  bg-white/95 dark:bg-[#17191D]/95 rounded-lg
+                  px-2.5 py-2.5">
         <div class="flex items-center gap-2.5">
           <div class="flex items-center justify-center h-6 w-6 rounded-lg
                       bg-neutral-100 dark:bg-white/5">
@@ -288,7 +268,7 @@ function handleRelease() {
                    {dragFrom === i
                      ? 'opacity-20 scale-[0.97] blur-[1px]' : ''}
                    {isDragging && dragOver === i && dragFrom !== i
-                     ? 'translate-y-1 bg-emerald-500/5!' : ''}
+                     ? 'translate-y-1 bg-accent-500/8!' : ''}
                    {isDragging && dragFrom !== i && dragOver !== i
                      ? 'opacity-60' : ''}"
             style="animation: fadeSlideIn 0.3s ease-out {Math.min(i * 0.04, 0.4)}s both;"
@@ -297,7 +277,7 @@ function handleRelease() {
             <!-- Drop indicator line -->
             {#if isDragging && dragOver === i && dragFrom !== i}
               <div class="absolute -top-px left-3 right-3 h-0.5 rounded-full
-                          bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"></div>
+                          bg-accent-500"></div>
             {/if}
 
             <!-- Drag handle -->
@@ -312,7 +292,7 @@ function handleRelease() {
                 <Icon icon="radix-icons:drag-handle-dots-2" width="14" height="14"
                   class="pointer-events-none transition-colors duration-200
                        text-neutral-300 dark:text-neutral-600
-                       {isDragging && dragFrom === i ? 'text-emerald-400! scale-110' : ''}" />
+                       {isDragging && dragFrom === i ? 'text-accent-400! scale-110' : ''}" />
             </div>
 
             <!-- Track number (fades to nothing on hover / drag) -->

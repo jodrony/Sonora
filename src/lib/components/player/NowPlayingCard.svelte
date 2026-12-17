@@ -19,44 +19,38 @@ let currentTrack = $derived($queueState.tracks[currentIndex] ?? null);
 //  - "blur"    → semi-transparent sur fond sombre flouté (LyricsPanel)
 let cardClasses = $derived(
     variant === "blur"
-        ? "bg-white/8 backdrop-blur-md border-white/12 shadow-[0_2px_12px_rgba(0,0,0,0.3)]"
-        : "bg-white dark:bg-white/4 border-black/6 dark:border-white/6 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.03)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.3)]"
+        ? "sonora-glass-subtle sonora-dark-glass"
+        : "bg-white dark:bg-[#17191D] border-black/6 dark:border-white/8 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.35)]"
 );
 
 let titleClasses = $derived(
     variant === "blur"
-        ? "text-white"
-        : "text-neutral-900 dark:text-white"
+        ? "text-[#F1F0EC]"
+        : "text-neutral-900 dark:text-[#F1F0EC]"
 );
 
 let artistClasses = $derived(
     variant === "blur"
-        ? "text-white/70"
-        : "text-neutral-500 dark:text-neutral-400"
+        ? "text-[#F1F0EC]/72"
+        : "text-neutral-500 dark:text-[#858A94]"
 );
 
 let durationClasses = $derived(
     variant === "blur"
-        ? "text-white/60"
-        : "text-neutral-400 dark:text-neutral-500"
+        ? "text-[#858A94]"
+        : "text-neutral-400 dark:text-[#858A94]"
 );
 
 let pauseIconClasses = $derived(
     variant === "blur"
-        ? "text-white/60"
-        : "text-neutral-400 dark:text-neutral-500"
+        ? "text-[#858A94]"
+        : "text-neutral-400 dark:text-[#858A94]"
 );
 
 let coverShadow = $derived(
     variant === "blur"
         ? "shadow-[0_2px_12px_rgba(0,0,0,0.4)] ring-1 ring-white/10"
-        : "shadow-[0_2px_8px_rgba(0,0,0,0.1)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.4)] ring-1 ring-black/4 dark:ring-white/6"
-);
-
-let glowClasses = $derived(
-    variant === "blur"
-        ? "from-emerald-400/15 via-emerald-400/5 to-transparent"
-        : "from-emerald-500/8 via-emerald-500/4 to-transparent"
+        : "shadow-[0_2px_8px_rgba(0,0,0,0.1)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.4)] ring-1 ring-black/4 dark:ring-white/8"
 );
 </script>
 
@@ -66,15 +60,10 @@ let glowClasses = $derived(
         <div class="mb-3 flex items-center gap-2.5">
             <div class="relative flex h-2.5 w-2.5 items-center justify-center">
                 <span
-                    class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-40
-                           {status === 'playing' ? 'animate-ping' : ''}"
-                ></span>
-                <span
-                    class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500
-                           shadow-[0_0_6px_rgba(16,185,129,0.6)]"
+                    class="relative inline-flex h-2 w-2 rounded-full bg-accent-500"
                 ></span>
             </div>
-            <h3 class="text-[11px] font-bold uppercase tracking-[0.15em] text-emerald-600 dark:text-emerald-400">
+            <h3 class="text-[11px] font-bold uppercase tracking-[0.15em] text-accent-600 dark:text-accent-400">
                 {$t("home.now_playing")}
             </h3>
         </div>
@@ -82,31 +71,19 @@ let glowClasses = $derived(
         <!-- Current track card -->
         <div
             class="group relative flex items-center gap-4 rounded-2xl p-3.5 border
-                   transition-all duration-400 hover:shadow-[0_2px_8px_rgba(0,0,0,0.06),0_8px_24px_rgba(0,0,0,0.06)]
-                   dark:hover:shadow-[0_4px_20px_rgba(0,0,0,0.4)]
+                   transition-all duration-200 ease-out
                    {cardClasses}"
         >
-            <!-- Glow effect behind card on hover -->
-            <div
-                class="absolute -inset-1 rounded-2xl opacity-0 group-hover:opacity-100
-                       bg-linear-to-r {glowClasses}
-                       blur-xl transition-opacity duration-500 pointer-events-none"
-            ></div>
-
-            <!-- Cover art -->
+            <!-- Cover art (full color, zero glass overlay) -->
             <div
                 class="relative h-16 w-16 shrink-0 overflow-hidden rounded-md
-                       bg-neutral-100 dark:bg-neutral-800 {coverShadow}"
+                       bg-neutral-100 dark:bg-[#0B0C0E] {coverShadow}"
             >
                 <CoverImg
                     path={currentTrack.cover}
                     alt={currentTrack.title}
-                    class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />
-                <div
-                    class="absolute inset-0 rounded-xl shadow-[inset_0_0_12px_rgba(0,0,0,0.08)]
-                           dark:shadow-[inset_0_0_12px_rgba(0,0,0,0.2)]"
-                ></div>
             </div>
 
             <!-- Track info -->
@@ -126,10 +103,10 @@ let glowClasses = $derived(
             <div class="shrink-0 flex flex-col items-end justify-center gap-2.5 pr-1">
                 {#if status === "playing"}
                     <div class="flex items-end gap-0.75 h-5">
-                        <span class="w-0.75 rounded-full bg-emerald-500 animate-[eq-bar-1_0.8s_ease-in-out_infinite]"></span>
-                        <span class="w-0.75 rounded-full bg-emerald-500 animate-[eq-bar-2_0.6s_ease-in-out_infinite_0.1s]"></span>
-                        <span class="w-0.75 rounded-full bg-emerald-500 animate-[eq-bar-3_0.7s_ease-in-out_infinite_0.2s]"></span>
-                        <span class="w-0.75 rounded-full bg-emerald-500/60 animate-[eq-bar-1_0.9s_ease-in-out_infinite_0.15s]"></span>
+                        <span class="w-0.75 rounded-full bg-accent-500 animate-[eq-bar-1_0.8s_ease-in-out_infinite]"></span>
+                        <span class="w-0.75 rounded-full bg-accent-500 animate-[eq-bar-2_0.6s_ease-in-out_infinite_0.1s]"></span>
+                        <span class="w-0.75 rounded-full bg-accent-500 animate-[eq-bar-3_0.7s_ease-in-out_infinite_0.2s]"></span>
+                        <span class="w-0.75 rounded-full bg-accent-500/60 animate-[eq-bar-1_0.9s_ease-in-out_infinite_0.15s]"></span>
                     </div>
                 {:else if status === "paused"}
                     <Icon icon="mynaui:pause" width="18" height="18" class={pauseIconClasses} />

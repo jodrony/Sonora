@@ -85,8 +85,7 @@
 
   {#if $chapters.open}
     <div
-      class="absolute bottom-full right-0 mb-2 z-50 w-88 overflow-hidden rounded-[18px] border
-             bg-(--lc-menu) border-(--lc-menu-bd) shadow-[0_18px_40px_rgba(0,0,0,0.35)] text-(--lc-tx)"
+      class="sonora-glass-elevated absolute bottom-full right-0 mb-2 z-50 w-88 overflow-hidden rounded-[18px]"
       role="dialog"
       aria-label={$t("podcasts.chapters")}
     >
