@@ -266,7 +266,7 @@ function handleKeydown(e: KeyboardEvent) {
   <!-- Mode mini-player : la fenêtre est réduite et always-on-top ; le micro n'en garde que la pochette -->
   {#if $microPlayerActive}<MicroPlayer />{:else}<MiniPlayer />{/if}
 {:else}
-<main class="w-screen h-screen flex flex-col bg-(--c-fond) dark:bg-zinc-950 text-gray-900 dark:text-gray-100 overflow-hidden">
+<main class="w-screen h-screen flex flex-col bg-(--c-fond) text-gray-900 dark:text-[#F1F0EC] overflow-hidden">
   <!-- Barre unique : la barre de titre porte la navigation, la recherche et les
        actions. Les pages plein écran (réglages) n'en gardent que la marque. -->
   <Titlebar avecSidebar={!isFullPageRoute}>
@@ -333,7 +333,7 @@ function handleKeydown(e: KeyboardEvent) {
     {#if !isFullPageRoute}
       <div class="
         fixed md:relative z-40 md:z-auto
-        h-full
+        h-full md:py-2 md:pl-2
         transition-transform duration-300 ease-out
         {$sidebarStore.open ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       ">
@@ -347,8 +347,8 @@ function handleKeydown(e: KeyboardEvent) {
       <!-- Accueil et sections en haut (« en haut » ou « les deux ») ; commandes de vue dans la bibliothèque seulement. -->
       {#if tabsEnHaut}
         <div class="shrink-0 px-3 md:px-6 py-2
-                    bg-neutral-100/50 dark:bg-white/2
-                    border-y border-neutral-200/60 dark:border-white/6">
+                    bg-neutral-100/50 dark:bg-[#17191D]
+                    border-y border-neutral-200/60 dark:border-white/8">
           <!-- Les commandes de vue et de sélection vivent dans chaque page, plus dans cette ligne. -->
           <LibraryTabs libraryId={($libraryStore.librarySelected?.id as number | undefined) ?? null} />
         </div>

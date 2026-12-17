@@ -132,8 +132,8 @@
   role="toolbar"
   tabindex="-1"
   class="relative z-30 flex items-center h-15 select-none shrink-0
-         bg-(--c-barre) dark:bg-zinc-950/50 backdrop-blur-md
-         border-b border-(--c-bord) dark:border-white/6"
+         bg-(--c-barre) dark:bg-[#0B0C0E]
+         border-b border-(--c-bord) dark:border-white/8"
   ondblclick={handleDoubleClick}
 >
   {#snippet separateur()}

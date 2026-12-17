@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%sveltekit.assets%/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RustMusic</title>
+    <title>SONORA</title>
     <script>
       // Thème appliqué AVANT le premier rendu.
       //
@@ -50,7 +50,7 @@
     <style>
       /* Fond du thème avant le chargement des styles : jamais d'écran blanc en sombre. */
       html { background: #f6f4ef; }
-      html.dark { background: #0b0d0c; }
+      html.dark { background: #0B0C0E; }
 
       /* Écran de chargement : visible dès l'ouverture, sans attendre le JavaScript. */
       #demarrage {
@@ -58,27 +58,31 @@
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
         background: #f6f4ef; transition: opacity 0.25s ease;
       }
-      .dark #demarrage { background: #0b0d0c; }
+      .dark #demarrage { background: #0B0C0E; }
       #demarrage.fini { opacity: 0; pointer-events: none; }
       #demarrage .rm-vert { fill: var(--acc-600, #16a34a); }
       #demarrage .rm-texte { fill: #1a1c1a; }
       .dark #demarrage .rm-vert { fill: url(#rmDemarrage); }
-      .dark #demarrage .rm-texte { fill: #f5f5f5; }
+      .dark #demarrage .rm-texte { fill: #F1F0EC; }
       #demarrage .anneau {
         width: 30px; height: 30px; border-radius: 50%;
         border: 3px solid color-mix(in srgb, var(--acc-600, #16a34a) 18%, transparent); border-top-color: var(--acc-600, #16a34a);
         animation: demarrage-tourne 0.8s linear infinite;
       }
+      .dark #demarrage .anneau {
+        border-color: color-mix(in srgb, var(--acc-500, #C9A779) 18%, transparent);
+        border-top-color: var(--acc-500, #C9A779);
+      }
       @keyframes demarrage-tourne { to { transform: rotate(360deg); } }
     </style>
     %sveltekit.head%
   </head>
-  <body class="bg-white dark:bg-zinc-950" data-sveltekit-preload-data="hover">
-    <div id="demarrage" aria-busy="true" aria-label="RustMusic">
+  <body class="bg-white dark:bg-[#0B0C0E]" data-sveltekit-preload-data="hover">
+    <div id="demarrage" aria-busy="true" aria-label="SONORA">
       <svg width="190" viewBox="0 0 141 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
           <linearGradient id="rmDemarrage" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" style="stop-color: var(--acc-400, #34d369)" /><stop offset="100%" style="stop-color: var(--acc-500, #22c55e)" />
+            <stop offset="0%" style="stop-color: var(--acc-400, #D8BA8E)" /><stop offset="100%" style="stop-color: var(--acc-500, #C9A779)" />
           </linearGradient>
         </defs>
         <g transform="translate(1, 1)">
@@ -86,7 +90,7 @@
             <path class="rm-vert" d="M232 128v56a24 24 0 0 1-24 24h-16a24 24 0 0 1-24-24v-40a24 24 0 0 1 24-24h23.65a87.71 87.71 0 0 0-87-80H128a88 88 0 0 0-87.64 80H64a24 24 0 0 1 24 24v40a24 24 0 0 1-24 24H48a24 24 0 0 1-24-24v-56a104.11 104.11 0 0 1 177.89-73.34A103.4 103.4 0 0 1 232 128" />
           </svg>
         </g>
-        <text x="30" y="21" font-family="Inter Variable, Inter, system-ui, sans-serif" font-size="22" font-weight="800" letter-spacing="-1.2"><tspan class="rm-texte">Rust</tspan><tspan class="rm-vert">Music</tspan></text>
+        <text x="32" y="21" font-family="Figtree Variable, Inter Variable, system-ui, sans-serif" font-size="21" font-weight="800" letter-spacing="0.06em"><tspan class="rm-texte">SON</tspan><tspan class="rm-vert">ORA</tspan></text>
       </svg>
       <div class="anneau"></div>
     </div>

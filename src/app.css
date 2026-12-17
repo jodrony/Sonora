@@ -83,8 +83,8 @@ select option {
 }
 
 html.dark select option {
-  background-color: #262626;
-  color: #e5e5e5;
+  background-color: #17191D;
+  color: #F1F0EC;
 }
 
 /* Le contrôle fermé garde son fond translucide, mais en contraste élevé le
@@ -130,22 +130,22 @@ html, body {
   --hero-overlay-rgb: 249, 250, 251;
 }
 .dark {
-  --hero-bg-hex: #09090b;
-  --hero-overlay-rgb: 9, 9, 11;
+  --hero-bg-hex: #0B0C0E;
+  --hero-overlay-rgb: 11, 12, 14;
 }
 
-/* KarbonJS design tokens (dark theme) */
+/* SONORA dark theme tokens (KarbonJS / shared surfaces) */
 :root {
-  --karbon-bg-card: #0a0a0a;
+  --karbon-bg-card: #17191D;
   --karbon-bg-input: rgba(255, 255, 255, 0.06);
-  --karbon-text: rgba(255, 255, 255, 0.90);
-  --karbon-text-2: rgba(255, 255, 255, 0.50);
-  --karbon-text-3: rgba(255, 255, 255, 0.30);
-  --karbon-text-4: rgba(255, 255, 255, 0.18);
-  --karbon-border: rgba(255, 255, 255, 0.08);
-  --karbon-border-input: rgba(255, 255, 255, 0.10);
-  --karbon-border-input-focus: rgba(239, 68, 68, 0.5);
-  --karbon-nav-hover-bg: rgba(255, 255, 255, 0.05);
+  --karbon-text: #F1F0EC;
+  --karbon-text-2: rgba(241, 240, 236, 0.72);
+  --karbon-text-3: #858A94;
+  --karbon-text-4: rgba(133, 138, 148, 0.50);
+  --karbon-border: rgba(255, 255, 255, 0.10);
+  --karbon-border-input: rgba(255, 255, 255, 0.12);
+  --karbon-border-input-focus: rgba(201, 167, 121, 0.55);
+  --karbon-nav-hover-bg: rgba(255, 255, 255, 0.06);
   --karbon-red-400: #f87171;
   --karbon-red-500: #ef4444;
   --karbon-red-600: #dc2626;
@@ -607,7 +607,7 @@ html, body {
   border: 1px solid oklch(0.87 0.04 var(--h));
 }
 .dark .surface-teintee {
-  background: linear-gradient(120deg, oklch(0.32 0.09 var(--h)) 0%, oklch(0.2 0.04 var(--h)) 55%, #121614 100%);
+  background: linear-gradient(120deg, oklch(0.32 0.09 var(--h)) 0%, oklch(0.2 0.04 var(--h)) 55%, #17191D 100%);
   border-color: oklch(0.35 0.06 var(--h));
 }
 .accent-teinte { color: oklch(0.45 0.11 var(--h)); }
@@ -694,14 +694,14 @@ html, body {
 }
 .home-maquette .font-mono { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; }
 
-/* Hero de reprise : toujours sombre, pochette floutée en fond ou vert discret. */
-.hero-reprise { background: #121614; border: 1px solid rgba(255, 255, 255, 0.06); }
+/* Hero de reprise : toujours sombre, pochette floutée en fond ou graphite discret. */
+.hero-reprise { background: #17191D; border: 1px solid rgba(255, 255, 255, 0.08); }
 /* Variante bleu ciel : bibliothèque d'un serveur. */
 .hero-ciel {
-  background: linear-gradient(120deg, oklch(0.36 0.08 235) 0%, oklch(0.22 0.04 235) 55%, #121614 100%);
+  background: linear-gradient(120deg, oklch(0.36 0.08 235) 0%, oklch(0.22 0.04 235) 55%, #0B0C0E 100%);
 }
 .hero-vert {
-  background: linear-gradient(120deg, oklch(0.36 0.08 155) 0%, oklch(0.22 0.04 155) 55%, #121614 100%);
+  background: linear-gradient(120deg, oklch(0.36 0.08 155) 0%, oklch(0.22 0.04 155) 55%, #0B0C0E 100%);
 }
 .hero-voile {
   background: linear-gradient(110deg, rgba(10, 12, 11, 0.30) 0%, rgba(10, 12, 11, 0.62) 50%, rgba(10, 12, 11, 0.88) 100%);
@@ -731,6 +731,9 @@ html, body {
 :root {
   --c-barre: #efece5; --c-fond: #f6f4ef; --c-bord: #e2ddd3; --c-bord2: #cfc9bd; --c-kbd: #f1eee8;
 }
+.dark {
+  --c-barre: #0B0C0E; --c-fond: #0B0C0E; --c-bord: rgba(255, 255, 255, 0.10); --c-bord2: rgba(255, 255, 255, 0.14); --c-kbd: #17191D;
+}
 .sidebar {
   --sb-bg: #efece5; --sb-s1: #f8f6f1; --sb-s2: #ebe7df; --sb-hover: #e8e4dc;
   --sb-bd: #e2ddd3; --sb-bd2: #cfc9bd; --sb-sep: #e2ddd3;
@@ -740,11 +743,11 @@ html, body {
   font-family: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif;
 }
 .dark .sidebar {
-  --sb-bg: #0b0d0c; --sb-s1: #131715; --sb-s2: #1b211e; --sb-hover: #131715;
-  --sb-bd: #1f2522; --sb-bd2: #2e3632; --sb-sep: #1a1f1c;
-  --sb-tx: #f2f5f3; --sb-tx2: #b7c0bb; --sb-mu: #8b948f; --sb-mu2: #6b746f; --sb-hd: #9aa39e;
-  --sb-g: #22c55e; --sb-gbg: #12301d; --sb-gbd: #1c4a2c; --sb-point: #22c55e;
-  --sb-pied: #111412; --sb-piedbd: #1c211e;
+  --sb-bg: #17191D; --sb-s1: #17191D; --sb-s2: #202329; --sb-hover: rgba(255, 255, 255, 0.06);
+  --sb-bd: rgba(255, 255, 255, 0.09); --sb-bd2: rgba(255, 255, 255, 0.14); --sb-sep: rgba(255, 255, 255, 0.08);
+  --sb-tx: #F1F0EC; --sb-tx2: #C8C8C4; --sb-mu: #858A94; --sb-mu2: #6B707A; --sb-hd: #A7B7C9;
+  --sb-g: #C9A779; --sb-gbg: rgba(201, 167, 121, 0.14); --sb-gbd: rgba(201, 167, 121, 0.30); --sb-point: #C9A779;
+  --sb-pied: rgba(23, 25, 29, 0.86); --sb-piedbd: rgba(255, 255, 255, 0.10);
 }
 .sidebar .font-mono { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; }
 
@@ -820,14 +823,15 @@ html, body {
   --rg-am: #b86e00; --rg-ambg: #fdf3e2; --rg-ambd: #f0d7a8; --rg-amtx: #6b4204;
 }
 .dark {
-  --rg-bg: #0b0d0c; --rg-aside: #0b0d0c; --rg-aside-bd: #161a18;
-  --rg-champ: #131715; --rg-carte: #131715; --rg-s2: #1b211e; --rg-hover: #161b18;
-  --rg-bd: #1f2522; --rg-bd2: #2e3632; --rg-line: #1a1f1c;
-  --rg-tx: #f2f5f3; --rg-tx2: #cfd6d2; --rg-nav: #e3e8e5; --rg-sous: #9aa39e;
-  --rg-mu: #8b948f; --rg-mu2: #6b746f; --rg-ph: #7d8681;
-  --rg-g: #22c55e; --rg-gtx: #22c55e; --rg-gbg: #12301d; --rg-off: #2a312d;
-  --rg-ver: #111412; --rg-verbd: #1c211e;
-  --rg-creux: #0f1211; --rg-creux-on: #0f1a14; --rg-gbd: #1c4a2c;
+  --rg-bg: #0B0C0E; --rg-aside: #0B0C0E; --rg-aside-bd: rgba(255, 255, 255, 0.08);
+  --rg-champ: #17191D; --rg-carte: #17191D; --rg-s2: #202329; --rg-hover: #1D2026;
+  --rg-bd: rgba(255, 255, 255, 0.09); --rg-bd2: rgba(255, 255, 255, 0.14); --rg-line: rgba(255, 255, 255, 0.07);
+  --rg-tx: #F1F0EC; --rg-tx2: #D4D3CE; --rg-nav: #F1F0EC; --rg-sous: #A7B7C9;
+  --rg-mu: #858A94; --rg-mu2: #6B707A; --rg-ph: #777C86;
+  --rg-g: #C9A779; --rg-gtx: #D8BA8E; --rg-gbg: rgba(201, 167, 121, 0.16); --rg-off: #292C32;
+  --rg-ver: #131519; --rg-verbd: rgba(255, 255, 255, 0.08);
+  --rg-creux: #121418; --rg-creux-on: rgba(201, 167, 121, 0.10); --rg-gbd: rgba(201, 167, 121, 0.34);
+  --rg-on-g: #0B0C0E;
   --rg-am: #f0b35a; --rg-ambg: #2a2113; --rg-ambd: #4a3a1c; --rg-amtx: #f3d6a6;
 }
 /* Contraste élevé : seul le texte monte, blocs et bordures restent ceux de la maquette. */
@@ -885,21 +889,24 @@ html, body {
   transition: --lh 0.6s ease, --ls 0.6s ease;
 }
 .dark .lecteur {
-  --lc-acc: oklch(0.8 calc(0.12 * var(--ls)) var(--lh));
-  --lc-play: oklch(0.8 calc(0.12 * var(--ls)) var(--lh)); --lc-play-tx: oklch(0.18 calc(0.04 * var(--ls)) var(--lh));
-  --lc-tx: #f4f6f5; --lc-tx2: #c9d0cc; --lc-mu: #848d88; --lc-mu2: #5f6863;
-  --lc-ic: rgb(255 255 255 / 0.6); --lc-ic-fort: rgb(255 255 255 / 0.92); --lc-survol: rgb(255 255 255 / 0.06);
-  --lc-rail: rgb(255 255 255 / 0.1); --lc-vol: rgb(255 255 255 / 0.85); --lc-trait: rgb(255 255 255 / 0.08);
-  --lc-fmt-bg: oklch(0.32 calc(0.07 * var(--ls)) var(--lh)); --lc-fmt-tx: oklch(0.92 calc(0.07 * var(--ls)) var(--lh));
-  --lc-statut: oklch(0.1 calc(0.015 * var(--ls)) var(--lh) / 0.45); --lc-statut-bd: oklch(0.4 calc(0.05 * var(--ls)) var(--lh) / 0.25);
-  --lc-menu: #131715; --lc-menu-bd: #262d29;
+  --lc-acc: color-mix(in oklab, var(--sonora-champagne) calc((1 - var(--ls) * 0.45) * 100%), oklch(0.82 0.12 var(--lh)));
+  --lc-play: color-mix(in oklab, var(--sonora-champagne) calc((1 - var(--ls) * 0.35) * 100%), oklch(0.82 0.12 var(--lh)));
+  --lc-play-tx: #0B0C0E;
+  --lc-tx: #F1F0EC; --lc-tx2: #C9C9C5; --lc-mu: #858A94; --lc-mu2: #6B707A;
+  --lc-ic: rgba(241, 240, 236, 0.65); --lc-ic-fort: #F1F0EC; --lc-survol: rgba(255, 255, 255, 0.08);
+  --lc-rail: rgba(255, 255, 255, 0.12); --lc-vol: #F1F0EC; --lc-trait: rgba(255, 255, 255, 0.10);
+  --lc-fmt-bg: rgba(201, 167, 121, 0.16); --lc-fmt-tx: #D8BA8E;
+  --lc-statut: rgba(11, 12, 14, 0.42); --lc-statut-bd: rgba(255, 255, 255, 0.08);
+  --lc-menu: #17191D; --lc-menu-bd: rgba(255, 255, 255, 0.10);
+}
+.dark .lecteur:not(.sonora-glass) {
   background: linear-gradient(100deg,
-    oklch(0.3 calc(0.07 * var(--ls)) var(--lh) / 0.95),
-    oklch(0.18 calc(0.03 * var(--ls)) var(--lh) / 0.96) 45%,
-    oklch(0.13 calc(0.012 * var(--ls)) var(--lh) / 0.97));
-  box-shadow: 0 20px 50px oklch(0.2 calc(0.06 * var(--ls)) var(--lh) / 0.6),
-              inset 0 1px 0 oklch(0.7 calc(0.08 * var(--ls)) var(--lh) / 0.18),
-              0 0 0 1px oklch(0.4 calc(0.06 * var(--ls)) var(--lh) / 0.35);
+    oklch(0.24 calc(0.05 * var(--ls)) var(--lh) / 0.96),
+    #17191D 45%,
+    #0B0C0E);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55),
+              inset 0 1px 0 rgba(255, 255, 255, 0.08),
+              0 0 0 1px rgba(255, 255, 255, 0.10);
 }
 /* Contraste élevé : texte et icônes montent, la carte et ses teintes restent. */
 :root[data-contrast="high"] .lecteur {
@@ -928,13 +935,13 @@ html, body {
   box-shadow: none;
 }
 .dark .mini-lecteur {
-  --lc-seg: rgb(0 0 0 / 0.25); --lc-seg-bd: rgb(255 255 255 / 0.05); --lc-seg-on: rgb(255 255 255 / 0.1);
-  --lc-panneau: rgb(0 0 0 / 0.18); --lc-encours: oklch(0.35 calc(0.07 * var(--ls)) var(--lh) / 0.35);
-  --lc-ly: rgb(255 255 255 / 0.28); --lc-ly-passe: rgb(255 255 255 / 0.45);
+  --lc-seg: rgba(11, 12, 14, 0.45); --lc-seg-bd: rgba(255, 255, 255, 0.08); --lc-seg-on: rgba(255, 255, 255, 0.10);
+  --lc-panneau: rgba(23, 25, 29, 0.65); --lc-encours: rgba(201, 167, 121, 0.18);
+  --lc-ly: rgba(241, 240, 236, 0.32); --lc-ly-passe: rgba(241, 240, 236, 0.50);
   background: linear-gradient(160deg,
-    oklch(0.3 calc(0.07 * var(--ls)) var(--lh) / 0.97),
-    oklch(0.17 calc(0.03 * var(--ls)) var(--lh) / 0.98) 55%,
-    oklch(0.12 calc(0.012 * var(--ls)) var(--lh)));
+    #17191D 0%,
+    #111317 55%,
+    #0B0C0E 100%);
   /* Pas de liseré haut : la fenêtre a déjà le cadre du système. */
   box-shadow: none;
 }
@@ -948,9 +955,58 @@ html, body {
 .mini-eq i:nth-child(2) { animation-delay: -0.3s; }
 .mini-eq i:nth-child(3) { animation-delay: -0.6s; }
 .mini-eq[data-pause] i { animation-play-state: paused; }
+/* Light-mode compatibility when .sonora-glass* is placed on shell surfaces */
+:root:not(.dark) .sidebar.sonora-glass-subtle {
+  background-color: var(--sb-bg);
+  border-color: var(--sb-sep);
+  box-shadow: none;
+  color: var(--sb-tx);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root:not(.dark) .lecteur.sonora-glass {
+  background: linear-gradient(100deg,
+    oklch(0.9 calc(0.06 * var(--ls)) var(--lh)),
+    oklch(0.95 calc(0.03 * var(--ls)) var(--lh)) 45%,
+    oklch(0.975 calc(0.012 * var(--ls)) var(--lh)));
+  border: none;
+  box-shadow: 0 16px 40px oklch(0.45 calc(0.06 * var(--ls)) var(--lh) / 0.16),
+              inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px oklch(0.78 calc(0.05 * var(--ls)) var(--lh) / 0.6);
+  color: var(--lc-tx);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 @media (prefers-reduced-motion: reduce) { .mini-eq i { animation: none; transform: scaleY(0.6); } }
 @keyframes mini-eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
 
+
+/* SONORA Dark Mode default accent: Champagne (#C9A779) when no custom accent is chosen */
+:root.dark:not([data-accent]) {
+  --color-accent-50: #fbf8f3;
+  --color-accent-100: #f4ecdf;
+  --color-accent-200: #e8d7bd;
+  --color-accent-300: #dac099;
+  --color-accent-400: #d1b285;
+  --color-accent-500: #C9A779;
+  --color-accent-600: #b28d5d;
+  --color-accent-700: #917047;
+  --color-accent-800: #765b3c;
+  --color-accent-900: #604b33;
+  --color-accent-950: #342719;
+  --color-emerald-50: #fbf8f3;
+  --color-emerald-100: #f4ecdf;
+  --color-emerald-200: #e8d7bd;
+  --color-emerald-300: #dac099;
+  --color-emerald-400: #d1b285;
+  --color-emerald-500: #C9A779;
+  --color-emerald-600: #b28d5d;
+  --color-emerald-700: #917047;
+  --color-emerald-800: #765b3c;
+  --color-emerald-900: #604b33;
+  --color-emerald-950: #342719;
+}
 
 /* ───────────────────────────────────────────────────────────────────────────
    Couleur d'accent choisie (Apparence) — <html data-accent>
@@ -978,9 +1034,9 @@ html, body {
 }
 :root[data-accent].dark {
   --rg-g: var(--acc-500); --rg-gtx: var(--acc-400);
-  --rg-gbg: color-mix(in oklab, var(--acc-500) 18%, #0b0d0c);
-  --rg-gbd: color-mix(in oklab, var(--acc-500) 34%, #0b0d0c);
-  --rg-creux-on: color-mix(in oklab, var(--acc-500) 8%, #0f1211);
+  --rg-gbg: color-mix(in oklab, var(--acc-500) 18%, #0B0C0E);
+  --rg-gbd: color-mix(in oklab, var(--acc-500) 34%, #0B0C0E);
+  --rg-creux-on: color-mix(in oklab, var(--acc-500) 8%, #17191D);
 }
 :root[data-accent] .sidebar {
   --sb-g: var(--acc-800); --sb-point: var(--acc-600);
@@ -988,8 +1044,15 @@ html, body {
 }
 :root[data-accent].dark .sidebar {
   --sb-g: var(--acc-400); --sb-point: var(--acc-500);
-  --sb-gbg: color-mix(in oklab, var(--acc-500) 18%, #0b0d0c);
-  --sb-gbd: color-mix(in oklab, var(--acc-500) 30%, #0b0d0c);
+  --sb-gbg: color-mix(in oklab, var(--acc-500) 18%, #0B0C0E);
+  --sb-gbd: color-mix(in oklab, var(--acc-500) 30%, #0B0C0E);
+}
+:root[data-accent].dark .lecteur {
+  --lc-acc: var(--acc-400);
+  --lc-play: var(--acc-500);
+  --lc-play-tx: var(--acc-on);
+  --lc-fmt-bg: color-mix(in oklab, var(--acc-500) 18%, #17191D);
+  --lc-fmt-tx: var(--acc-300);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1135,6 +1198,29 @@ html, body {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/* Light-mode compatibility when .sonora-glass* is placed on shell surfaces */
+:root:not(.dark) .sidebar.sonora-glass-subtle {
+  background-color: var(--sb-bg);
+  border-color: var(--sb-sep);
+  box-shadow: none;
+  color: var(--sb-tx);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root:not(.dark) .lecteur.sonora-glass {
+  background: linear-gradient(100deg,
+    oklch(0.9 calc(0.06 * var(--ls)) var(--lh)),
+    oklch(0.95 calc(0.03 * var(--ls)) var(--lh)) 45%,
+    oklch(0.975 calc(0.012 * var(--ls)) var(--lh)));
+  border: none;
+  box-shadow: 0 16px 40px oklch(0.45 calc(0.06 * var(--ls)) var(--lh) / 0.16),
+              inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px oklch(0.78 calc(0.05 * var(--ls)) var(--lh) / 0.6);
+  color: var(--lc-tx);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
