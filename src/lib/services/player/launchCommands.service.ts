@@ -12,7 +12,7 @@ export async function initLaunchCommands() {
 
   const commands = await invoke<string[]>("take_launch_commands").catch(() => [] as string[]);
   // Une commande explicite (`/pause`, `/stop`…) passe avant l'option.
-  if (commands.length > 0) {
+  if (Array.isArray(commands) && commands.length > 0) {
     for (const cmd of commands) runPlayerCommand(cmd);
   } else if (settingsStore.get("play_on_start") === "true" && get(queueState).currentIndex > -1) {
     runPlayerCommand("play");

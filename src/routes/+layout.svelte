@@ -96,13 +96,18 @@ const dansLaBibliotheque = $derived(page.url.pathname.startsWith('/library/'));
 // Dans une bibliothèque, son layout reste monté : le fondu des pages se fait dans ce layout.
 const cleTransition = $derived(isFullPageRoute ? '/settings' : dansLaBibliotheque ? `/library/${page.params.library_id}` : page.url.pathname);
 
-// L'écran de chargement d'app.html s'efface en fondu une fois le profil prêt.
+// L'écran de chargement d'app.html s'efface en fondu une fois le profil prêt (≤800ms max).
 $effect(() => {
   if (!$profilSelector.initialized) return;
   const ecran = document.getElementById("demarrage");
   if (!ecran) return;
-  ecran.classList.add("fini");
-  setTimeout(() => ecran.remove(), 250);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const showMs = reduced ? 0 : 480;
+  const fadeTimer = setTimeout(() => {
+    ecran.classList.add("fini");
+    setTimeout(() => ecran.remove(), reduced ? 0 : 280);
+  }, showMs);
+  return () => clearTimeout(fadeTimer);
 });
 
 onMount(openExternalLinks);
@@ -112,7 +117,13 @@ onMount(preventShiftSelection);
 onMount(preventNativeContextMenu);
 
 // Reflet spéculaire, bordure réactive, attraction magnétique et tilt pochette (0% GPU au repos).
-onMount(() => initPointerEffects());
+onMount(() => {
+  try {
+    return initPointerEffects();
+  } catch (e) {
+    console.warn("[pointerEffects] init failed:", e);
+  }
+});
 
 // Pas de veille automatique tant que la musique joue (réglage) ; l'écran peut s'éteindre.
 $effect(() => {
@@ -233,12 +244,19 @@ function goForward() { history.forward(); }
 // Raccourcis clavier globaux
 // Page à retrouver en sortant des réglages.
 afterNavigate(({ to, from }) => {
-  if (to) rememberPage(to.url);
-  if (to && from && to.url.pathname !== from.url.pathname) closeNowPlaying();
+  if (to?.url) rememberPage(to.url);
+  if (to?.url && from?.url && to.url.pathname !== from.url.pathname) closeNowPlaying();
 });
 
 // Couleur d'accent choisie dans Apparence (vide = vert d'origine).
 $effect(() => applyAccent($settingsStore.accent_color));
+
+// Seamless translucent header styling while Now Playing is active
+$effect(() => {
+  if (typeof document === "undefined") return;
+  if ($nowPlayingOpened) document.documentElement.setAttribute("data-now-playing", "true");
+  else document.documentElement.removeAttribute("data-now-playing");
+});
 
 // Touches choisies dans les réglages, sinon celles par défaut.
 const shortcuts = $derived(resolveShortcuts($settingsStore.shortcuts));
@@ -279,7 +297,10 @@ function handleKeydown(e: KeyboardEvent) {
   <!-- Mode mini-player : la fenêtre est réduite et always-on-top ; le micro n'en garde que la pochette -->
   {#if $microPlayerActive}<MicroPlayer />{:else}<MiniPlayer />{/if}
 {:else}
-<main class="w-screen h-screen flex flex-col bg-(--c-fond) dark:bg-zinc-950 text-gray-900 dark:text-gray-100 overflow-hidden">
+<main class="w-screen h-screen flex flex-col bg-(--c-fond) dark:bg-zinc-950 text-gray-900 dark:text-gray-100 overflow-hidden relative">
+  <div class="sonora-canvas-spotlight pointer-events-none" aria-hidden="true">
+    <div class="sonora-canvas-dots-glow pointer-events-none"></div>
+  </div>
   <!-- Barre unique : la barre de titre porte la navigation, la recherche et les
        actions. Les pages plein écran (réglages) n'en gardent que la marque. -->
   <Titlebar avecSidebar={!isFullPageRoute}>
@@ -360,7 +381,7 @@ function handleKeydown(e: KeyboardEvent) {
       </div>
     {/if}
   </Titlebar>
-  <div class="relative flex-1 min-h-0 flex flex-col overflow-x-clip">
+  <div class="relative z-1 flex-1 min-h-0 flex flex-col overflow-x-clip bg-transparent">
     <div
       class="sonora-workspace-stage flex-1 min-h-0 flex flex-col overflow-x-clip"
       class:sonora-workspace-receded={$nowPlayingOpened}

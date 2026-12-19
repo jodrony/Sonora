@@ -1,21 +1,69 @@
-// Parse un fichier LRC en lignes timecodées.
+// Parse un fichier LRC en lignes timecodées (standard & Enhanced LRC <mm:ss.cs>).
 // Format supporté : [mm:ss.cs]Texte de la ligne
+// Format enrichi : [mm:ss.cs]<mm:ss.cs>Mot <mm:ss.cs>mot
 // Plusieurs timestamps sur la même ligne (paroles répétées) → une entrée par timestamp.
 //
 // Tags de métadonnées supportés (ignorés mais pas en erreur) :
 // [ti:Titre], [ar:Artiste], [al:Album], [length:mm:ss], [offset:+/-N]
 // [offset:N] est appliqué globalement (en ms).
 
-export type LrcLine = {
-    /** Timestamp en millisecondes depuis le début */
+export type LrcWord = {
+    /** Timestamp de début du mot en millisecondes */
     timeMs: number;
-    /** Texte de la ligne (sans timestamp) */
+    /** Texte du mot */
     text: string;
 };
 
+export type LrcLine = {
+    /** Timestamp en millisecondes depuis le début */
+    timeMs: number;
+    /** Texte de la ligne (sans timestamps ni balises mot) */
+    text: string;
+    /** Horodatages Enhanced LRC par mot, si présents */
+    words?: LrcWord[];
+};
+
 const TIMESTAMP_RE = /\[(\d+):(\d+)(?:[.:](\d+))?\]/g;
+const WORD_TAG_RE = /<(\d+):(\d+)(?:[.:](\d+))?>/g;
 const META_RE = /^\[(ti|ar|al|au|length|by|re|ve):/i;
 const OFFSET_RE = /^\[offset:\s*([+-]?\d+)\s*\]/i;
+
+function toMs(minutesStr: string, secondsStr: string, fractionStr?: string): number {
+    const minutes = parseInt(minutesStr, 10);
+    const seconds = parseInt(secondsStr, 10);
+    const fraction = fractionStr ?? '0';
+    // [mm:ss.cs] (centisecondes) ou [mm:ss.SSS] (millisecondes)
+    const fractionMs = fraction.length === 3
+        ? parseInt(fraction, 10)
+        : parseInt(fraction.padEnd(2, '0').slice(0, 2), 10) * 10;
+    return minutes * 60_000 + seconds * 1000 + fractionMs;
+}
+
+function parseEnhancedWords(rawText: string, offsetMs: number): { cleanText: string; words?: LrcWord[] } {
+    const tagMatches = [...rawText.matchAll(WORD_TAG_RE)];
+    if (tagMatches.length === 0) {
+        return { cleanText: rawText.trim() };
+    }
+
+    const words: LrcWord[] = [];
+    for (let i = 0; i < tagMatches.length; i++) {
+        const m = tagMatches[i];
+        const start = (m.index ?? 0) + m[0].length;
+        const end = i + 1 < tagMatches.length ? (tagMatches[i + 1].index ?? rawText.length) : rawText.length;
+        const segment = rawText.slice(start, end).trim();
+        if (!segment) continue;
+
+        const timeMs = Math.max(0, toMs(m[1], m[2], m[3]) + offsetMs);
+        // If a single timestamp covers multiple space-separated words, keep timing natural
+        const parts = segment.split(/\s+/).filter(Boolean);
+        for (let p = 0; p < parts.length; p++) {
+            words.push({ timeMs: timeMs + p * 120, text: parts[p] });
+        }
+    }
+
+    const cleanText = rawText.replace(WORD_TAG_RE, '').replace(/\s+/g, ' ').trim();
+    return { cleanText, words: words.length > 0 ? words : undefined };
+}
 
 /**
  * Parse un texte LRC complet en lignes triées par timestamp ascendant.
@@ -48,31 +96,68 @@ export function parseLrc(content: string): LrcLine[] {
         // Texte = ce qui suit le dernier timestamp
         const lastMatch = matches[matches.length - 1];
         const lastIdx = (lastMatch.index ?? 0) + lastMatch[0].length;
-        const text = line.slice(lastIdx).trim();
+        const rawText = line.slice(lastIdx).trim();
+        const { cleanText, words } = parseEnhancedWords(rawText, offsetMs);
 
         for (const m of matches) {
-            const minutes = parseInt(m[1], 10);
-            const seconds = parseInt(m[2], 10);
-            const fraction = m[3] ?? '0';
-            // [mm:ss.cs] (centisecondes) ou [mm:ss.SSS] (millisecondes)
-            const fractionMs = fraction.length === 3
-                ? parseInt(fraction, 10)
-                : parseInt(fraction.padEnd(2, '0').slice(0, 2), 10) * 10;
-
-            const timeMs = minutes * 60_000 + seconds * 1000 + fractionMs;
-            lines.push({ timeMs, text });
+            const timeMs = Math.max(0, toMs(m[1], m[2], m[3]) + offsetMs);
+            lines.push({
+                timeMs,
+                text: cleanText,
+                ...(words ? { words } : {}),
+            });
         }
-    }
-
-    // Appliquer l'offset global s'il existe
-    if (offsetMs !== 0) {
-        for (const l of lines) l.timeMs = Math.max(0, l.timeMs + offsetMs);
     }
 
     // Trier par timestamp (au cas où le LRC est mal ordonné)
     lines.sort((a, b) => a.timeMs - b.timeMs);
 
     return lines;
+}
+
+/**
+ * Retourne les mots horodatés d'une ligne : utilise Enhanced LRC si présent,
+ * sinon répartit la durée de la ligne proportionnellement à la longueur des mots.
+ */
+export function computeLineWords(
+    line: LrcLine,
+    nextLineTimeMs: number | null,
+    fallbackDurationMs = 3200,
+): LrcWord[] {
+    if (line.words && line.words.length > 0) return line.words;
+
+    const parts = line.text.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return [];
+
+    const rawWindow =
+        nextLineTimeMs !== null && nextLineTimeMs > line.timeMs
+            ? nextLineTimeMs - line.timeMs
+            : fallbackDurationMs;
+    const windowMs = Math.max(600, Math.min(rawWindow, 12_000));
+
+    // Tiny baseline weight keeps short words readable while favoring longer words
+    const weights = parts.map((w) => Math.max(1, [...w].length) + 1.2);
+    const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+
+    let cursor = line.timeMs;
+    return parts.map((text, idx) => {
+        const word = { timeMs: cursor, text };
+        cursor += (weights[idx] / totalWeight) * windowMs;
+        return word;
+    });
+}
+
+/**
+ * Retourne l'index du mot actif dans une ligne horodatée.
+ */
+export function findActiveWordIndex(words: LrcWord[], currentMs: number): number {
+    if (words.length === 0) return -1;
+    let active = -1;
+    for (let i = 0; i < words.length; i++) {
+        if (words[i].timeMs <= currentMs) active = i;
+        else break;
+    }
+    return active;
 }
 
 /**

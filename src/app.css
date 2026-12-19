@@ -340,43 +340,240 @@ html, body {
 }
 
 /* ─────────────────────────────────────────────
-   Lyrics — karaoké style Apple Music
+   Lyrics — Apple Music progressive distance depth & glow (no per-line blur)
    ───────────────────────────────────────────── */
+.sonora-lyrics-scroll {
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+}
+
 .lyric-line {
-  color: rgba(255, 255, 255, 0.55);
-  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.4);
+  font-size: clamp(1.48rem, 2.25vw, 1.78rem);
+  line-height: 1.38;
+  min-height: 1.38em;
+  color: #F1F0EC;
+  opacity: 0.24;
   transform: scale(0.97);
-  will-change: color, transform, opacity;
+  transform-origin: left center;
+  transition:
+    color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease;
 }
-.lyric-active {
-  color: rgb(255, 255, 255) !important;
-  text-shadow:
-    0 0 20px rgba(255, 255, 255, 0.5),
-    0 4px 30px rgba(0, 0, 0, 0.6) !important;
-  transform: scale(1) !important;
+
+.lyric-line[data-dist="1"] {
+  opacity: 0.44;
+  transform: scale(0.985);
 }
-.lyric-past {
-  color: rgba(255, 255, 255, 0.22) !important;
-  filter: blur(0.6px);
-  transform: scale(0.93) !important;
+
+.lyric-line[data-dist="2"] {
+  opacity: 0.24;
+  transform: scale(0.97);
 }
-.lyric-future {
-  color: rgba(255, 255, 255, 0.55) !important;
-  transform: scale(0.97) !important;
+
+.lyric-line[data-dist="3"] {
+  opacity: 0.12;
+  transform: scale(0.96);
+}
+
+.lyric-line:hover {
+  opacity: 0.72;
+}
+
+.lyric-active,
+.lyric-line[data-dist="0"] {
+  color: #F1F0EC !important;
+  opacity: 1 !important;
+  transform: none !important;
+  text-shadow: 0 0 18px rgba(241, 240, 236, 0.12);
+}
+
+/* Word-by-word highlights inside active line (inline & stationary to prevent jitter) */
+.lyric-word {
+  display: inline;
+  transition:
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    text-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lyric-word-future {
+  color: #F1F0EC;
+  opacity: 0.34;
+  text-shadow: none;
+}
+
+.lyric-word-active {
+  color: #C9A779;
+  opacity: 1;
+  text-shadow: 0 0 14px rgba(201, 167, 121, 0.28);
+}
+
+.lyric-word-past {
+  color: #F1F0EC;
+  opacity: 0.90;
+  text-shadow: none;
 }
 
 /* Light-mode lyrics inside the daylight frosted Now Playing card */
-:root:not(.dark) .sonora-immersive .lyric-line,
-:root:not(.dark) .sonora-immersive .lyric-future {
-  color: rgba(20, 22, 26, 0.54) !important;
-  text-shadow: none !important;
-}
-:root:not(.dark) .sonora-immersive .lyric-active {
+:root:not(.dark) .sonora-immersive .lyric-line {
   color: #14161A !important;
   text-shadow: none !important;
 }
-:root:not(.dark) .sonora-immersive .lyric-past {
-  color: rgba(20, 22, 26, 0.28) !important;
+:root:not(.dark) .sonora-immersive .lyric-active,
+:root:not(.dark) .sonora-immersive .lyric-line[data-dist="0"] {
+  color: #14161A !important;
+  text-shadow: none !important;
+}
+:root:not(.dark) .sonora-immersive .lyric-word-future,
+:root:not(.dark) .sonora-immersive .lyric-word-past {
+  color: #14161A;
+  text-shadow: none;
+}
+:root:not(.dark) .sonora-immersive .lyric-word-active {
+  color: #8F6A36;
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyric-line,
+  .lyric-word {
+    transition: none;
+  }
+}
+
+/* Subtle GT 710-safe hover rotation/scale on top-left SONORA vinyl emblem */
+.sonora-logo-emblem {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.sonora-brand-btn:hover .sonora-logo-emblem {
+  transform: rotate(24deg) scale(1.06);
+}
+
+.sonora-brand-btn:active .sonora-logo-emblem {
+  transform: rotate(12deg) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sonora-logo-emblem {
+    transition: none;
+  }
+  .sonora-brand-btn:hover .sonora-logo-emblem,
+  .sonora-brand-btn:active .sonora-logo-emblem {
+    transform: none;
+  }
+}
+
+/* "Needle, not sponge" creator popover & tactile social badges */
+.sonora-beta-btn,
+.sonora-needle-btn,
+.sonora-social-btn {
+  transition:
+    background-color 90ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 90ms cubic-bezier(0.2, 0, 0, 1),
+    color 90ms cubic-bezier(0.2, 0, 0, 1),
+    transform 90ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sonora-beta-btn:active,
+.sonora-needle-btn:active,
+.sonora-social-btn:active {
+  transform: scale(0.97);
+}
+
+.sonora-about-popover {
+  background-color: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+
+.dark .sonora-about-popover {
+  background-color: rgba(14, 15, 19, 0.92);
+  border-color: rgba(241, 240, 236, 0.12);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.sonora-social-btn {
+  background-color: rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #3F4652;
+}
+
+.sonora-social-btn:hover {
+  background-color: rgba(156, 120, 71, 0.10);
+  border-color: rgba(156, 120, 71, 0.40);
+  color: #8F6A36;
+}
+
+.dark .sonora-social-btn {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(241, 240, 236, 0.10);
+  color: #C6CBD4;
+}
+
+.dark .sonora-social-btn:hover {
+  background-color: rgba(201, 167, 121, 0.12);
+  border-color: rgba(201, 167, 121, 0.45);
+  color: #C9A779;
+}
+
+@keyframes sonora-needle-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sonora-about-popover {
+    animation: sonora-needle-in 120ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sonora-beta-btn,
+  .sonora-needle-btn,
+  .sonora-social-btn {
+    transition: none;
+  }
+  .sonora-beta-btn:active,
+  .sonora-needle-btn:active,
+  .sonora-social-btn:active {
+    transform: none;
+  }
+}
+
+/* Liquid Glass offline Romanize toggle pill */
+.sonora-romanize-pill {
+  background: var(--np-capsule-bg);
+  border: 1px solid var(--np-capsule-bd);
+  color: var(--np-tx2);
+  box-shadow: var(--np-capsule-shadow);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.sonora-romanize-pill:hover {
+  color: var(--np-tx);
+  border-color: var(--np-icon-bd-hover);
+}
+
+.sonora-romanize-pill.is-active {
+  background: var(--np-tab-ind-bg);
+  border-color: var(--np-tab-ind-bd);
+  color: var(--np-accent-tx);
+  box-shadow: var(--np-tab-ind-shadow);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1259,11 +1456,60 @@ html, body {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   UNIFORM DEEP OBSIDIAN CANVAS — lighting appears strictly on cursor interaction
+   SOFT STITCH-STYLE DOT-GRID CANVAS + CURSOR-TRACKING AMBIENT SPOTLIGHT
    ═══════════════════════════════════════════════════════════════════════════ */
 .dark main.w-screen.h-screen {
   background-color: #0B0C0E;
-  background-image: none;
+  background-image:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.38) 100%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 2.4px);
+  background-size: 100% 100%, 24px 24px;
+}
+
+.sonora-canvas-spotlight,
+.sonora-canvas-dots-glow {
+  display: none;
+}
+
+.dark .sonora-canvas-spotlight {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    320px circle at var(--global-mx, 50%) var(--global-my, 50%),
+    rgba(201, 167, 121, 0.14),
+    rgba(167, 183, 201, 0.07) 42%,
+    transparent 72%
+  );
+  opacity: var(--global-active, 0);
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .sonora-canvas-dots-glow {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(241, 240, 236, 0.40) 1.2px, transparent 2.6px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(280px circle at var(--global-mx, 50%) var(--global-my, 50%), #000 0%, transparent 72%);
+  mask-image: radial-gradient(280px circle at var(--global-mx, 50%) var(--global-my, 50%), #000 0%, transparent 72%);
+}
+
+:root[data-effets="legers"] .sonora-canvas-spotlight,
+:root[data-contrast="high"] .sonora-canvas-spotlight,
+:root[data-effets="legers"] .sonora-canvas-dots-glow,
+:root[data-contrast="high"] .sonora-canvas-dots-glow {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the zero-motion dot-grid spotlight visible; remove fade transition only. */
+  .dark .sonora-canvas-spotlight {
+    transition: none;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1365,9 +1611,6 @@ html, body {
 .dark [data-focus-ring="row"].h-9,
 .dark [role="toolbar"] button.rounded-full.border,
 .dark [role="toolbar"] button[role="switch"],
-.dark aside.sidebar .shrink-0 button.rounded-xl,
-.dark aside.sidebar .shrink-0 button.rounded-lg,
-.dark .sb-pied-carte,
 .dark .biblio-maquette label.rg-field,
 .dark .biblio-maquette button[class*="rounded-[10px]"]:not(.bg-\(--rg-g\)),
 .dark .biblio-maquette [role="radiogroup"],
@@ -1376,6 +1619,24 @@ html, body {
   background-image: var(--sonora-pill-gradient);
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: var(--sonora-pill-inset);
+}
+
+/* Borderless sidebar switcher, options button & footer profile card */
+.dark aside.sidebar .shrink-0 button.rounded-xl,
+.dark aside.sidebar .shrink-0 button.rounded-lg,
+.dark .sb-pied-carte {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dark aside.sidebar .shrink-0 button.rounded-xl:hover,
+.dark aside.sidebar .shrink-0 button.rounded-lg:hover,
+.dark .sb-pied-carte:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 /* Clean borderless Sidebar navigation items */
@@ -1422,8 +1683,6 @@ html, body {
 /* Hover brighten on interactive glass capsules & tiles */
 .dark [data-focus-ring="row"].h-9:hover,
 .dark [role="toolbar"] button.rounded-full.border:hover,
-.dark aside.sidebar .shrink-0 button.rounded-xl:hover,
-.dark aside.sidebar .shrink-0 button.rounded-lg:hover,
 .dark .biblio-maquette label.rg-field:hover,
 .dark .biblio-maquette button[class*="rounded-[10px]"]:not(.bg-\(--rg-g\)):not([aria-pressed="true"]):hover {
   background-image: var(--sonora-pill-gradient-hover);
@@ -1864,11 +2123,10 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 /* Depth Cross-Transition: Library workspace <-> Now Playing stage (GPU-cheap transform + opacity) */
 .sonora-workspace-stage {
   opacity: 1;
-  transform: scale(1);
+  transform: none;
   transition:
     opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
 }
 
 .sonora-workspace-stage.sonora-workspace-receded {
@@ -1925,24 +2183,23 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   transition:
     opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
 }
 
 .dark .sonora-immersive {
   --np-stage-bg: #0B0C0E;
-  --np-backdrop-opacity: 0.34;
+  --np-backdrop-opacity: 0.72;
   --np-scrim:
-    radial-gradient(85% 95% at 24% 48%, rgba(11, 12, 14, 0.34), rgba(11, 12, 14, 0.82) 76%),
-    linear-gradient(180deg, rgba(11, 12, 14, 0.45) 0%, rgba(11, 12, 14, 0.72) 100%);
+    linear-gradient(96deg, rgba(11, 12, 14, 0.14) 0%, rgba(11, 12, 14, 0.34) 48%, rgba(11, 12, 14, 0.60) 100%),
+    linear-gradient(180deg, rgba(11, 12, 14, 0.24) 0%, rgba(11, 12, 14, 0.18) 45%, rgba(11, 12, 14, 0.54) 100%);
   --np-tx: #F1F0EC;
   --np-tx2: #A7B7C9;
   --np-mu: #9BA1AC;
   --np-eyebrow: #9BA1AC;
   --np-accent-tx: var(--acc-300, #E2CFAF);
   --np-art-bg: #17191D;
-  --np-panel-bg: rgba(22, 26, 36, 0.50);
-  --np-panel-grad: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(167, 183, 201, 0.04) 36%, rgba(22, 26, 36, 0.52) 100%);
-  --np-panel-bd: rgba(255, 255, 255, 0.16);
+  --np-panel-bg: rgba(16, 18, 24, 0.46);
+  --np-panel-grad: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(167, 183, 201, 0.04) 36%, rgba(16, 18, 24, 0.46) 100%);
+  --np-panel-bd: rgba(255, 255, 255, 0.12);
   --np-panel-shadow:
     inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
     inset 0 -1px 1px rgba(0, 0, 0, 0.40),
@@ -1956,8 +2213,8 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   --np-tab-ind-bg: rgba(214, 190, 150, 0.20);
   --np-tab-ind-bd: rgba(214, 190, 150, 0.42);
   --np-tab-ind-shadow: inset 0 1px 0 rgba(255, 244, 224, 0.42), 0 2px 10px rgba(0, 0, 0, 0.28);
-  --np-now-bg: linear-gradient(155deg, rgba(214, 190, 150, 0.17) 0%, rgba(214, 190, 150, 0.11) 100%);
-  --np-now-bd: rgba(214, 190, 150, 0.34);
+  --np-now-bg: linear-gradient(155deg, rgba(201, 167, 121, 0.20) 0%, rgba(201, 167, 121, 0.10) 100%);
+  --np-now-bd: rgba(201, 167, 121, 0.36);
   --np-now-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 8px 22px rgba(0, 0, 0, 0.28);
   --np-row-hover: rgba(255, 255, 255, 0.08);
   --np-row-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 4px 12px rgba(0, 0, 0, 0.22);
@@ -1981,7 +2238,7 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 
 .sonora-immersive.sonora-immersive-open {
   opacity: 1;
-  transform: scale(1);
+  transform: none;
 }
 
 /* Staggered stage entrance inside Now Playing */
@@ -2011,7 +2268,7 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 
 .sonora-immersive-open .sonora-stage-art {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
   transition:
     opacity 280ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
     transform 280ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
@@ -2019,7 +2276,7 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 
 .sonora-immersive-open .sonora-stage-meta {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
   transition:
     opacity 280ms cubic-bezier(0.22, 1, 0.36, 1) 50ms,
     transform 280ms cubic-bezier(0.22, 1, 0.36, 1) 50ms;
@@ -2027,17 +2284,50 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 
 .sonora-immersive-open .sonora-stage-panel {
   opacity: 1;
-  transform: translateX(0);
+  transform: none;
   transition:
     opacity 280ms cubic-bezier(0.22, 1, 0.36, 1) 90ms,
     transform 280ms cubic-bezier(0.22, 1, 0.36, 1) 90ms;
 }
 
 /* Static blurred album cover ambient backdrop (zero idle animation loop) */
+.sonora-immersive-backdrop {
+  z-index: 0;
+}
+
 .sonora-immersive-backdrop-img {
-  filter: blur(64px) saturate(165%);
-  opacity: var(--np-backdrop-opacity, 0.34);
+  z-index: 0;
+  filter: blur(44px) saturate(205%) brightness(0.84);
+  opacity: var(--np-backdrop-opacity, 0.72);
   transform: translateZ(0);
+}
+
+/* Soft radial ambient glow behind the large Now Playing album cover */
+.sonora-art-halo {
+  z-index: 0;
+  background-color: color-mix(in oklab, var(--acc-500, #C9A779) 18%, transparent);
+  background-size: cover;
+  background-position: center;
+  filter: blur(42px) saturate(185%);
+  opacity: 0.34;
+  transform: translateZ(0);
+}
+
+:root:not(.dark) .sonora-art-halo {
+  opacity: 0.16;
+}
+
+/* Seamless header bleed while Now Playing is open */
+:root[data-now-playing="true"].dark [role="toolbar"] {
+  background-color: rgba(11, 12, 14, 0.36);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(11, 12, 14, 0.18) 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+}
+
+:root[data-now-playing="true"]:not(.dark) [role="toolbar"] {
+  background-color: rgba(243, 244, 246, 0.52);
+  border-bottom-color: rgba(15, 23, 42, 0.06);
 }
 
 .sonora-immersive-fallback-glow {
@@ -2047,6 +2337,7 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 }
 
 .sonora-immersive-scrim {
+  z-index: 1;
   background: var(--np-scrim);
 }
 
@@ -2099,7 +2390,7 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   scale: 0.94;
 }
 
-/* Right Pane: Theme-Reactive Tier 2 Floating Liquid Glass Card */
+/* Right Pane: Theme-Reactive Tier 2 Floating Liquid Glass Card (Queue) / Borderless Canvas (Lyrics) */
 .sonora-immersive-panel {
   position: relative;
   border-radius: 22px;
@@ -2109,6 +2400,32 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   backdrop-filter: blur(24px) saturate(185%) brightness(1.04);
   border: 1px solid var(--np-panel-bd);
   box-shadow: var(--np-panel-shadow);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.sonora-immersive-panel.is-lyrics-mode {
+  background-color: rgba(11, 12, 14, 0.12);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.sonora-immersive-panel.is-lyrics-mode > div:first-child {
+  border-bottom-color: transparent;
+}
+
+:root:not(.dark) .sonora-immersive-panel.is-lyrics-mode {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.dark .sonora-immersive-panel.is-lyrics-mode::before,
+.dark .sonora-immersive-panel.is-lyrics-mode::after {
+  display: none;
 }
 
 /* Prominent Active Track Snapshot Card inside Queue */
@@ -2156,23 +2473,66 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   animation: sonora-tab-fade 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Unblurred Up Next track rows for smooth 60fps scrolling on GT 710 */
+/* Unblurred Up Next track rows (calm hover, zero bouncing/scaling) */
 .sonora-queue-row {
   transition:
     background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
-    translate 140ms cubic-bezier(0.22, 1, 0.36, 1),
-    scale 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sonora-queue-row:not(.is-current):hover {
   background-color: var(--np-row-hover);
-  box-shadow: var(--np-row-hover-shadow);
-  translate: 0 -1px;
 }
 
-.sonora-queue-row:not(.is-current):active {
-  scale: 0.985;
+/* Queue drag-and-drop feedback (crisp restrained Champagne drop line) */
+.sonora-queue-row.sonora-dragging {
+  opacity: 0.48;
+  transform: none;
+}
+
+.sonora-queue-row.sonora-drop-above {
+  box-shadow:
+    inset 0 2px 0 var(--acc-500, #C9A779),
+    0 -2px 6px color-mix(in oklab, var(--acc-500, #C9A779) 16%, transparent) !important;
+}
+
+.sonora-queue-row.sonora-drop-below {
+  box-shadow:
+    inset 0 -2px 0 var(--acc-500, #C9A779),
+    0 2px 6px color-mix(in oklab, var(--acc-500, #C9A779) 16%, transparent) !important;
+}
+
+/* Compact smoked-glass folder picker dropdown in Queue header (no blur on inner rows) */
+.sonora-folder-popover {
+  background-color: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 18px 42px rgba(15, 23, 42, 0.16);
+}
+
+.dark .sonora-folder-popover {
+  background-color: rgba(16, 18, 24, 0.92);
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 18, 24, 0.24) 100%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 18px 44px rgba(0, 0, 0, 0.65);
+}
+
+/* Slim minimal collapsible History toggle between Playing Now and Up Next */
+.sonora-history-toggle {
+  border: 1px solid transparent;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.sonora-history-toggle:hover {
+  background-color: var(--np-row-hover);
 }
 
 /* Subtle bottom fade mask + thin scrollbar inside Queue card so last row never clips against rounded edge */
@@ -2261,10 +2621,19 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 .dark :is(
   .card-album,
   .card-artist,
+  .sonora-hero-cover,
+  .row-track,
+  .row-track-detail,
+  .row-track-compact,
+  .row-album-track,
+  .ligne-morceau,
   .sonora-queue-row,
   .sonora-playing-now-card,
   aside.sidebar nav button.sb-nav-item,
-  aside.sidebar .group > button
+  aside.sidebar .group > button,
+  aside.sidebar .shrink-0 button.rounded-xl,
+  aside.sidebar .shrink-0 button.rounded-lg,
+  .sb-pied-carte
 ) {
   position: relative;
 }
@@ -2282,14 +2651,29 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   .recent-vedette,
   aside.sidebar nav button.sb-nav-item,
   aside.sidebar .group > button,
+  aside.sidebar .shrink-0 button.rounded-xl,
+  aside.sidebar .shrink-0 button.rounded-lg,
+  .sb-pied-carte,
+  [data-focus-ring="row"].h-9,
+  .biblio-maquette label.rg-field,
+  .biblio-maquette button[class*="rounded-[10px]"],
+  .biblio-maquette nav.rounded-xl,
+  .biblio-maquette button.bg-\(--rg-g\),
+  .lecteur div[class*="bg-(--lc-menu)"],
+  [role="menu"],
   .card-album,
   .card-artist,
+  .sonora-hero-cover,
+  .row-track,
+  .row-track-detail,
+  .row-track-compact,
+  .row-album-track,
+  .ligne-morceau,
   .sonora-queue-row,
   .sonora-playing-now-card,
   .sonora-immersive-icon-btn,
   .sonora-immersive-play,
-  .lecteur-lecture,
-  .biblio-maquette button.bg-\(--rg-g\)
+  .lecteur-lecture
 )::after {
   content: "";
   position: absolute;
@@ -2315,14 +2699,29 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   .recent-vedette,
   aside.sidebar nav button.sb-nav-item,
   aside.sidebar .group > button,
+  aside.sidebar .shrink-0 button.rounded-xl,
+  aside.sidebar .shrink-0 button.rounded-lg,
+  .sb-pied-carte,
+  [data-focus-ring="row"].h-9,
+  .biblio-maquette label.rg-field,
+  .biblio-maquette button[class*="rounded-[10px]"],
+  .biblio-maquette nav.rounded-xl,
+  .biblio-maquette button.bg-\(--rg-g\),
+  .lecteur div[class*="bg-(--lc-menu)"],
+  [role="menu"],
   .card-album,
   .card-artist,
+  .sonora-hero-cover,
+  .row-track,
+  .row-track-detail,
+  .row-track-compact,
+  .row-album-track,
+  .ligne-morceau,
   .sonora-queue-row,
   .sonora-playing-now-card,
   .sonora-immersive-icon-btn,
   .sonora-immersive-play,
-  .lecteur-lecture,
-  .biblio-maquette button.bg-\(--rg-g\)
+  .lecteur-lecture
 )::before {
   content: "";
   position: absolute;
@@ -2340,10 +2739,11 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Subtle magnetic pull on primary controls */
+/* Subtle magnetic pull on primary & transport controls */
 :is(
   .lecteur-lecture,
   .sonora-immersive-play,
+  .sonora-immersive-icon-btn,
   .sonora-mode-switcher,
   .dark button.bg-accent-500,
   .biblio-maquette button.bg-\(--rg-g\)
@@ -2361,20 +2761,42 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 :is(
   .lecteur-lecture,
   .sonora-immersive-play,
+  .sonora-immersive-icon-btn,
   .dark button.bg-accent-500,
   .biblio-maquette button.bg-\(--rg-g\)
 ):not(:disabled):active {
   scale: 0.95;
 }
 
-/* Restrained 3D cursor tilt on Now Playing album cover */
+/* Restrained 3D cursor tilt on Now Playing album cover (±3deg) and Home/album cards (±1.5deg).
+   Only engages perspective/3D on active hover so idle text and artwork stay native-sharp. */
+.sonora-stage-art img {
+  image-rendering: -webkit-optimize-contrast;
+}
+
 .sonora-immersive-open .sonora-stage-art.sonora-art-tilt {
-  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transform-style: preserve-3d;
+  transform: none;
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+}
+
+.sonora-immersive-open .sonora-stage-art.sonora-art-tilt:hover {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+}
+
+.dark :is(.card-album, .sonora-hero-cover) {
+  transform: none;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--sonora-transition-snappy),
+    box-shadow var(--sonora-transition-snappy);
+}
+
+.dark :is(.card-album, .sonora-hero-cover):hover {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
 }
 
 .sonora-art-specular {
@@ -2473,8 +2895,8 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   display: none;
 }
 
-:root[data-effets="legers"] :is(.lecteur-lecture, .sonora-immersive-play, .sonora-mode-switcher, .dark button.bg-accent-500, .biblio-maquette button.bg-\(--rg-g\)),
-:root[data-contrast="high"] :is(.lecteur-lecture, .sonora-immersive-play, .sonora-mode-switcher, .dark button.bg-accent-500, .biblio-maquette button.bg-\(--rg-g\)),
+:root[data-effets="legers"] :is(.lecteur-lecture, .sonora-immersive-play, .sonora-immersive-icon-btn, .sonora-mode-switcher, .dark button.bg-accent-500, .biblio-maquette button.bg-\(--rg-g\), .card-album, .sonora-hero-cover),
+:root[data-contrast="high"] :is(.lecteur-lecture, .sonora-immersive-play, .sonora-immersive-icon-btn, .sonora-mode-switcher, .dark button.bg-accent-500, .biblio-maquette button.bg-\(--rg-g\), .card-album, .sonora-hero-cover),
 :root[data-effets="legers"] .sonora-immersive-open .sonora-stage-art.sonora-art-tilt,
 :root[data-contrast="high"] .sonora-immersive-open .sonora-stage-art.sonora-art-tilt {
   transform: none;
@@ -2527,7 +2949,7 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
     display: none;
   }
 
-  :is(.lecteur-lecture, .sonora-immersive-play, .sonora-mode-switcher, .dark button.bg-accent-500, .biblio-maquette button.bg-\(--rg-g\)),
+  :is(.lecteur-lecture, .sonora-immersive-play, .sonora-immersive-icon-btn, .sonora-mode-switcher, .dark button.bg-accent-500, .biblio-maquette button.bg-\(--rg-g\), .card-album, .sonora-hero-cover),
   .sonora-immersive-open .sonora-stage-art.sonora-art-tilt {
     transform: none;
     transition: none;

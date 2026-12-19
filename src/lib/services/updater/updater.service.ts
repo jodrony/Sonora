@@ -28,46 +28,11 @@ let pendingUpdate: Update | null = null;
  * `silent: false` (check manuel depuis les réglages) → affiche aussi les
  * cas "pas d'update" et "erreur" pour donner du feedback.
  */
-export async function checkForUpdate(silent = true): Promise<void> {
-  // Flatpak : les mises à jour viennent de Flathub, jamais de l'appli.
-  if ((await loadPlatformFeatures()).flatpak) return;
-  // Si déjà en train de télécharger, on ne relance pas une nouvelle check
-  const current = get(updaterState);
-  if (current.kind === "downloading" || current.kind === "installing") {
-    return;
-  }
-
-  updaterState.set({ kind: "checking" });
-  try {
-    const update = await check({ timeout: 20_000 });
-    derniereVerification.set(update ? "maj" : "a-jour");
-    if (update) {
-      pendingUpdate = update;
-      updaterState.set({
-        kind: "available",
-        version: update.version,
-        notes: update.body ?? undefined,
-        date: update.date ?? undefined,
-      });
-    } else {
-      if (!silent) {
-        updaterState.set({ kind: "idle" });
-      } else {
-        updaterState.set({ kind: "idle" });
-      }
-    }
-  } catch (e) {
-    const message = String((e as Error)?.message ?? e ?? get(t)("updater.check_failed"));
-    derniereVerification.set("echec");
-    if (silent) {
-      // Échec silencieux : pas de réseau, serveur down, signature invalide…
-      // On log mais on n'embête pas l'utilisateur.
-      console.warn("[updater] check failed:", message);
-      updaterState.set({ kind: "idle" });
-    } else {
-      updaterState.set({ kind: "error", message });
-    }
-  }
+export async function checkForUpdate(_silent = true): Promise<void> {
+  // Upstream RustMusic updater disabled for SONORA builds.
+  pendingUpdate = null;
+  derniereVerification.set("a-jour");
+  updaterState.set({ kind: "idle" });
 }
 
 /**
@@ -129,12 +94,7 @@ export function dismissUpdate(): void {
  * Init : à appeler au démarrage de l'app, avec un délai pour ne pas ralentir
  * le cold start. Vérifie silencieusement et met le store à jour si update dispo.
  */
-export function initUpdaterAutoCheck(delayMs = 5000): void {
-  // Échec passager (serveur en plein déploiement, réseau qui revient) : on retente plus tard.
-  const retryDelaysMs = [60_000, 10 * 60_000];
-  const attempt = (n: number, wait: number) => setTimeout(async () => {
-    await checkForUpdate(true).catch((e) => console.warn("[updater] auto-check failed:", e));
-    if (get(derniereVerification) === "echec" && n < retryDelaysMs.length) attempt(n + 1, retryDelaysMs[n]);
-  }, wait);
-  attempt(0, delayMs);
+export function initUpdaterAutoCheck(_delayMs = 5000): void {
+  // Disabled so SONORA never prompts to overwrite itself with upstream RustMusic releases.
+  updaterState.set({ kind: "idle" });
 }

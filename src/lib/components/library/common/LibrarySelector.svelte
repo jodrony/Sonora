@@ -134,7 +134,7 @@ $effect(() => {
   <button
     type="button"
     class="flex items-center gap-2.5 w-full rounded-xl cursor-pointer transition-colors
-           bg-(--sb-s1) border border-(--sb-bd) hover:border-(--sb-bd2)
+           hover:bg-black/[0.04] dark:hover:bg-white/[0.04]
            {replie ? 'p-1.75' : 'py-2 pr-1.5 pl-2'}"
     onclick={toggleDropdown}
     aria-expanded={isOpen}

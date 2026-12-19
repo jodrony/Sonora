@@ -55,18 +55,28 @@
       /* Écran de chargement : visible dès l'ouverture, sans attendre le JavaScript. */
       #demarrage {
         position: fixed; inset: 0; z-index: 9999;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-        background: #f6f4ef; transition: opacity 0.25s ease;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: #f6f4ef; transition: opacity 0.28s ease;
       }
       .dark #demarrage { background: #0B0C0E; }
       #demarrage.fini { opacity: 0; pointer-events: none; }
-      #demarrage .rm-vert { fill: var(--acc-600, #16a34a); }
-      #demarrage .rm-texte { fill: #1a1c1a; }
+      #demarrage .rm-vert { fill: var(--acc-600, #9C7847); }
+      #demarrage .rm-texte { color: #14161A; fill: #14161A; }
       .dark #demarrage .rm-vert { fill: url(#rmDemarrage); }
-      .dark #demarrage .rm-texte { fill: #F1F0EC; }
+      .dark #demarrage .rm-texte { color: #F1F0EC; fill: #F1F0EC; }
+      #demarrage .sonora-splash-sig {
+        margin-top: -10px;
+        font-family: "Inter Variable", system-ui, sans-serif;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: #5C6370;
+      }
+      .dark #demarrage .sonora-splash-sig { color: #858A94; }
       #demarrage .anneau {
-        width: 30px; height: 30px; border-radius: 50%;
-        border: 3px solid color-mix(in srgb, var(--acc-600, #16a34a) 18%, transparent); border-top-color: var(--acc-600, #16a34a);
+        margin-top: 8px;
+        width: 24px; height: 24px; border-radius: 50%;
+        border: 2.5px solid color-mix(in srgb, var(--acc-600, #9C7847) 18%, transparent); border-top-color: var(--acc-600, #9C7847);
         animation: demarrage-tourne 0.8s linear infinite;
       }
       .dark #demarrage .anneau {
@@ -74,24 +84,22 @@
         border-top-color: var(--acc-500, #C9A779);
       }
       @keyframes demarrage-tourne { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        #demarrage { transition: none; }
+        #demarrage .anneau { animation: none; border-top-color: #C9A779; opacity: 0.55; }
+      }
     </style>
     %sveltekit.head%
   </head>
   <body class="bg-white dark:bg-[#0B0C0E]" data-sveltekit-preload-data="hover">
     <div id="demarrage" aria-busy="true" aria-label="SONORA">
-      <svg width="190" viewBox="0 0 141 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <linearGradient id="rmDemarrage" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" style="stop-color: var(--acc-400, #D8BA8E)" /><stop offset="100%" style="stop-color: var(--acc-500, #C9A779)" />
-          </linearGradient>
-        </defs>
-        <g transform="translate(1, 1)">
-          <svg viewBox="0 0 256 256" width="26" height="26">
-            <path class="rm-vert" d="M232 128v56a24 24 0 0 1-24 24h-16a24 24 0 0 1-24-24v-40a24 24 0 0 1 24-24h23.65a87.71 87.71 0 0 0-87-80H128a88 88 0 0 0-87.64 80H64a24 24 0 0 1 24 24v40a24 24 0 0 1-24 24H48a24 24 0 0 1-24-24v-56a104.11 104.11 0 0 1 177.89-73.34A103.4 103.4 0 0 1 232 128" />
-          </svg>
-        </g>
-        <text x="32" y="21" font-family="Figtree Variable, Inter Variable, system-ui, sans-serif" font-size="21" font-weight="800" letter-spacing="0.06em"><tspan class="rm-texte">SON</tspan><tspan class="rm-vert">ORA</tspan></text>
-      </svg>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="/sonora-logo.png" alt="" width="38" height="38" style="width:38px;height:38px;border-radius:9999px;object-fit:cover;" />
+        <span style="font-family:Figtree Variable, Inter Variable, system-ui, sans-serif;font-size:22px;font-weight:600;letter-spacing:0.14em;line-height:1;">
+          <span class="rm-texte">SON</span><span style="color:#C9A779;">ORA</span>
+        </span>
+      </div>
+      <div class="sonora-splash-sig">by @jodrony</div>
       <div class="anneau"></div>
     </div>
     <div style="display: contents">

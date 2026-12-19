@@ -1,33 +1,51 @@
 <script lang="ts">
-  let { width = 140 }: { width?: number } = $props();
+  let {
+    onWordmarkClick,
+    onBetaClick,
+  }: {
+    width?: number;
+    onWordmarkClick?: (e: MouseEvent) => void;
+    onBetaClick?: (e: MouseEvent) => void;
+  } = $props();
 </script>
 
-<svg {width} viewBox="0 0 181 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Casque audio (ph:headphones-fill, Phosphor) -->
-  <g transform="translate(1, 1)">
-    <svg viewBox="0 0 256 256" width="26" height="26">
-      <path class="fill-[#9C7847] dark:fill-[url(#rmGrad)]"
-            d="M232 128v56a24 24 0 0 1-24 24h-16a24 24 0 0 1-24-24v-40a24 24 0 0 1 24-24h23.65a87.71 87.71 0 0 0-87-80H128a88 88 0 0 0-87.64 80H64a24 24 0 0 1 24 24v40a24 24 0 0 1-24 24H48a24 24 0 0 1-24-24v-56a104.11 104.11 0 0 1 177.89-73.34A103.4 103.4 0 0 1 232 128"/>
-    </svg>
-  </g>
+<div class="inline-flex items-center gap-2 shrink-0 select-none">
+  <button
+    type="button"
+    class="sonora-brand-btn inline-flex items-center gap-2 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C9A779]/60"
+    onclick={(e) => {
+      if (!onWordmarkClick) return;
+      e.stopPropagation();
+      onWordmarkClick(e);
+    }}
+    title="SONORA — Home"
+    aria-label="SONORA Home"
+  >
+    <img
+      src="/sonora-logo.png"
+      alt=""
+      width="26"
+      height="26"
+      class="sonora-logo-emblem w-[26px] h-[26px] rounded-full shrink-0 object-cover"
+      draggable="false"
+    />
+    <span class="font-display text-[16.5px] font-semibold tracking-[0.14em] leading-none">
+      <span class="text-[#14161A] dark:text-[#F1F0EC]">SON</span><span class="text-[#9C7847] dark:text-[#C9A779]">ORA</span>
+    </span>
+  </button>
 
-  <!-- "SONORA" -->
-  <text x="30" y="21"
-        font-family="Inter Variable, Inter, system-ui, sans-serif"
-        font-size="22" font-weight="800" letter-spacing="-0.6">
-    <tspan class="fill-[#14161A] dark:fill-[#F1F0EC]">SON</tspan><tspan class="fill-[#9C7847] dark:fill-[url(#rmGrad)]">ORA</tspan>
-  </text>
-
-  <!-- Badge Beta -->
-  <rect x="128" y="4" width="38" height="16" rx="4" class="fill-[#14161A] dark:fill-[url(#rmGrad)] dark:opacity-90"/>
-  <text x="147" y="15.5" text-anchor="middle"
-        font-family="Inter Variable, Inter, system-ui, sans-serif"
-        font-size="9" font-weight="700" class="fill-[#F1F0EC] dark:fill-[#121418]" letter-spacing="0.5">BETA</text>
-
-  <defs>
-    <linearGradient id="rmGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" style="stop-color: var(--acc-300, #E2CFAF)"/>
-      <stop offset="100%" style="stop-color: var(--acc-500, #D6BE96)"/>
-    </linearGradient>
-  </defs>
-</svg>
+  <button
+    type="button"
+    aria-label="About SONORA"
+    title="About SONORA"
+    class="sonora-beta-btn inline-flex items-center justify-center px-1.5 py-[3px] rounded-[5px] text-[9px] font-semibold tracking-[0.06em] uppercase leading-none cursor-pointer
+           bg-[#14161A] text-[#F1F0EC] dark:bg-[#C9A779] dark:text-[#121418]"
+    onclick={(e) => {
+      if (!onBetaClick) return;
+      e.stopPropagation();
+      onBetaClick(e);
+    }}
+  >
+    BETA
+  </button>
+</div>

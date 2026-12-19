@@ -30,10 +30,21 @@ const defaultState: QueueState = {
     repeatMode: "off",
 };
 
-const queueStateWritable = writable<QueueState>(defaultState);
+export type OrderMode = "normal" | "shuffle" | "most_played";
 
-// Ordre original des pistes avant shuffle (null = pas de shuffle actif)
+const queueStateWritable = writable<QueueState>(defaultState);
+const orderModeWritable = writable<OrderMode>("normal");
+
+export const orderMode = {
+    subscribe: orderModeWritable.subscribe,
+};
+
+// Ordre original des pistes avant shuffle / most_played (null = ordre normal)
 let originalTracks: QueueTrack[] | null = null;
+
+function buildDedupeKey(track: Pick<QueueTrack, "path">): string {
+    return track.path.replace(/\\/g, "/").toLowerCase();
+}
 
 // ─── Écriture de la file en base, en retrait du chemin de lecture ───
 //
@@ -95,6 +106,7 @@ export const queueState = {
             const stateFromDb = await invoke<QueueState>('get_queue', { profilId: currentProfilId });
 
             queueStateWritable.set(stateFromDb);
+            orderModeWritable.set(stateFromDb.isShuffled ? "shuffle" : "normal");
         } catch (err) {
             console.error("❌ Impossible de charger la file d'attente :", err);
             queueStateWritable.set(defaultState); // Fallback propre
@@ -248,8 +260,69 @@ export const queueState = {
             console.error("❌ Erreur SQLite lors du vidage de la suite :", err);
         }
     },
+    // Remplace uniquement Up Next sans interrompre le morceau en cours.
+    replaceUpcoming: async (incoming: Omit<QueueTrack, "queueId" | "profilId" | "position">[]): Promise<number> => {
+        const qs = get(queueStateWritable);
+        const prefix = qs.currentIndex >= 0 ? qs.tracks.slice(0, qs.currentIndex + 1) : [];
+        const playingKey = qs.currentIndex >= 0 && qs.tracks[qs.currentIndex]
+            ? buildDedupeKey(qs.tracks[qs.currentIndex])
+            : null;
+
+        const seen = new Set<string>();
+        if (playingKey) seen.add(playingKey);
+
+        const nextTracks: QueueTrack[] = [];
+        for (const item of incoming) {
+            const key = buildDedupeKey(item);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            nextTracks.push({
+                ...item,
+                queueId: crypto.randomUUID(),
+                profilId: currentProfilId,
+                position: prefix.length + nextTracks.length,
+            });
+        }
+
+        const finalized = [...prefix, ...nextTracks];
+        if (originalTracks) {
+            originalTracks = finalized.map((t, i) => ({ ...t, position: i }));
+        }
+        queueStateWritable.update((state) => ({ ...state, tracks: finalized }));
+        enregistrerFile(finalized, qs.currentIndex);
+        return nextTracks.length;
+    },
+    // Ajoute à la fin d'Up Next sans doublons ni interruption de lecture.
+    appendUpcoming: async (incoming: Omit<QueueTrack, "queueId" | "profilId" | "position">[]): Promise<number> => {
+        const qs = get(queueStateWritable);
+        const seen = new Set(qs.tracks.map(buildDedupeKey));
+
+        const added: QueueTrack[] = [];
+        for (const item of incoming) {
+            const key = buildDedupeKey(item);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            added.push({
+                ...item,
+                queueId: crypto.randomUUID(),
+                profilId: currentProfilId,
+                position: qs.tracks.length + added.length,
+            });
+        }
+        if (added.length === 0) return 0;
+
+        const finalized = [...qs.tracks, ...added];
+        if (originalTracks) {
+            originalTracks = [...originalTracks, ...added.map((t, i) => ({ ...t, position: originalTracks!.length + i }))];
+        }
+        queueStateWritable.update((state) => ({ ...state, tracks: finalized }));
+        enregistrerFile(finalized, qs.currentIndex);
+        return added.length;
+    },
     // 4. Vider toute la file
     clear: async () => {
+        originalTracks = null;
+        orderModeWritable.set("normal");
         queueStateWritable.set(defaultState);
         try {
             await invoke('clear_queue', { profilId: currentProfilId });
@@ -296,76 +369,122 @@ export const queueState = {
 
         await queueState.setCurrentIndex(prevIndex);
     },
-    // --- Les setters classiques (seulement en JS pour l'instant) ---
-    setIsShuffled: async (isShuffled: boolean) => {
+    // --- Modes d'ordre : Normal → Shuffle → Most Played (sans interrompre la lecture) ---
+    setOrderMode: async (mode: OrderMode, playCounts?: Map<string, number>) => {
         const qs = get(queueStateWritable);
+        const currentMode = get(orderModeWritable);
+        const splitAt = qs.currentIndex >= 0 ? qs.currentIndex + 1 : 0;
+        const prefix = qs.tracks.slice(0, splitAt);
+        const upcoming = qs.tracks.slice(splitAt);
         const currentTrackId = qs.currentIndex > -1 ? qs.tracks[qs.currentIndex]?.queueId : null;
 
-        if (isShuffled) {
-            // ON → sauvegarder l'ordre original, mélanger, garder la piste en cours en index 0
-            originalTracks = [...qs.tracks];
+        if (mode === "normal") {
+            let finalized: QueueTrack[];
+            let newIndex = qs.currentIndex;
 
-            let shuffled = shuffleArray(qs.tracks);
-
-            // Placer la piste en cours en première position
-            if (currentTrackId) {
-                const idx = shuffled.findIndex((t: QueueTrack) => t.queueId === currentTrackId);
-                if (idx > 0) {
-                    [shuffled[0], shuffled[idx]] = [shuffled[idx], shuffled[0]];
-                }
+            if (originalTracks && originalTracks.length > 0) {
+                const upcomingIds = new Set(upcoming.map((t) => t.queueId));
+                const restoredUpcoming = originalTracks
+                    .filter((t) => upcomingIds.has(t.queueId))
+                    .map((t) => upcoming.find((u) => u.queueId === t.queueId) ?? t);
+                // Preserve any newly appended tracks not yet in originalTracks
+                const restoredSet = new Set(restoredUpcoming.map((t) => t.queueId));
+                const extras = upcoming.filter((t) => !restoredSet.has(t.queueId));
+                finalized = [...prefix, ...restoredUpcoming, ...extras].map((t, i) => ({ ...t, position: i }));
+                newIndex = currentTrackId ? finalized.findIndex((t) => t.queueId === currentTrackId) : qs.currentIndex;
+            } else {
+                finalized = qs.tracks.map((t, i) => ({ ...t, position: i }));
             }
 
-            // Recalculer les positions
-            shuffled = shuffled.map((t: QueueTrack, i: number) => ({ ...t, position: i }));
-
+            originalTracks = null;
+            orderModeWritable.set("normal");
             queueStateWritable.update((s) => ({
                 ...s,
-                tracks: shuffled,
-                currentIndex: 0,
+                tracks: finalized,
+                currentIndex: newIndex >= 0 ? newIndex : qs.currentIndex,
+                isShuffled: false,
+            }));
+
+            try {
+                await invoke('replace_queue_tracks', { profilId: currentProfilId, payload: finalized });
+                if (newIndex >= 0 && newIndex !== qs.currentIndex) {
+                    await invoke('update_queue_state_index', { profilId: currentProfilId, currentIndex: newIndex });
+                }
+                await invoke('update_queue_state_shuffled', { profilId: currentProfilId, isShuffled: false });
+            } catch (err) {
+                console.error("❌ Erreur SQLite order normal :", err);
+            }
+            return;
+        }
+
+        // Snapshot baseline normal order before leaving "normal"
+        if (currentMode === "normal" || !originalTracks) {
+            originalTracks = qs.tracks.map((t, i) => ({ ...t, position: i }));
+        }
+
+        if (mode === "shuffle") {
+            const shuffledUpcoming = shuffleArray(upcoming);
+            const finalized = [...prefix, ...shuffledUpcoming].map((t, i) => ({ ...t, position: i }));
+
+            orderModeWritable.set("shuffle");
+            queueStateWritable.update((s) => ({
+                ...s,
+                tracks: finalized,
                 isShuffled: true,
             }));
 
             try {
-                await invoke('replace_queue_tracks', { profilId: currentProfilId, payload: shuffled });
-                await invoke('update_queue_state_index', { profilId: currentProfilId, currentIndex: 0 });
+                await invoke('replace_queue_tracks', { profilId: currentProfilId, payload: finalized });
                 await invoke('update_queue_state_shuffled', { profilId: currentProfilId, isShuffled: true });
             } catch (err) {
                 console.error("❌ Erreur SQLite shuffle ON :", err);
             }
-        } else {
-            // OFF → restaurer l'ordre original
-            if (originalTracks) {
-                const restored = originalTracks.map((t: QueueTrack, i: number) => ({ ...t, position: i }));
-                const newIndex = currentTrackId
-                    ? restored.findIndex((t: QueueTrack) => t.queueId === currentTrackId)
-                    : 0;
-
-                queueStateWritable.update((s) => ({
-                    ...s,
-                    tracks: restored,
-                    currentIndex: Math.max(newIndex, 0),
-                    isShuffled: false,
-                }));
-
-                try {
-                    await invoke('replace_queue_tracks', { profilId: currentProfilId, payload: restored });
-                    await invoke('update_queue_state_index', { profilId: currentProfilId, currentIndex: Math.max(newIndex, 0) });
-                    await invoke('update_queue_state_shuffled', { profilId: currentProfilId, isShuffled: false });
-                } catch (err) {
-                    console.error("❌ Erreur SQLite shuffle OFF :", err);
-                }
-
-                originalTracks = null;
-            } else {
-                // Pas d'original sauvegardé, on désactive juste le flag
-                queueStateWritable.update((s) => ({ ...s, isShuffled: false }));
-                try {
-                    await invoke('update_queue_state_shuffled', { profilId: currentProfilId, isShuffled: false });
-                } catch (err) {
-                    console.error("❌ Erreur SQLite shuffle OFF :", err);
-                }
-            }
+            return;
         }
+
+        // mode === "most_played": sort Up Next descending by play_count,
+        // keeping unplayed (0) tracks in their original relative order at the bottom.
+        const orderIndex = new Map<string, number>();
+        originalTracks.forEach((t, idx) => orderIndex.set(t.queueId, idx));
+        const countOf = (t: QueueTrack) => playCounts?.get(buildDedupeKey(t)) ?? 0;
+
+        const sortedUpcoming = [...upcoming].sort((a, b) => {
+            const ca = countOf(a);
+            const cb = countOf(b);
+            if (ca > 0 && cb > 0) {
+                if (cb !== ca) return cb - ca;
+                return (orderIndex.get(a.queueId) ?? 0) - (orderIndex.get(b.queueId) ?? 0);
+            }
+            if (ca > 0) return -1;
+            if (cb > 0) return 1;
+            return (orderIndex.get(a.queueId) ?? 0) - (orderIndex.get(b.queueId) ?? 0);
+        });
+
+        const finalized = [...prefix, ...sortedUpcoming].map((t, i) => ({ ...t, position: i }));
+
+        orderModeWritable.set("most_played");
+        queueStateWritable.update((s) => ({
+            ...s,
+            tracks: finalized,
+            isShuffled: false,
+        }));
+
+        try {
+            await invoke('replace_queue_tracks', { profilId: currentProfilId, payload: finalized });
+            await invoke('update_queue_state_shuffled', { profilId: currentProfilId, isShuffled: false });
+        } catch (err) {
+            console.error("❌ Erreur SQLite most_played :", err);
+        }
+    },
+    cycleOrderMode: async (playCounts?: Map<string, number>) => {
+        const current = get(orderModeWritable);
+        const next: OrderMode =
+            current === "normal" ? "shuffle" : current === "shuffle" ? "most_played" : "normal";
+        await queueState.setOrderMode(next, playCounts);
+        return next;
+    },
+    setIsShuffled: async (isShuffled: boolean) => {
+        await queueState.setOrderMode(isShuffled ? "shuffle" : "normal");
     },
     setRepeatMode: async (repeatMode: QueueState["repeatMode"]) => {
         queueStateWritable.update((qs) => ({ ...qs, repeatMode }))

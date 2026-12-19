@@ -159,7 +159,7 @@ const titreRescan = $derived(enScan ? `${statut} ${compte}`.trim() : `${$t("side
   <!-- Pied dédié sous la liste (sans chevauchement sur Pinned Albums). -->
   <div class="shrink-0 pt-2 border-t border-(--sb-sep) relative z-10 flex flex-col">
   <div
-    class="sb-pied-carte relative overflow-hidden w-full flex flex-col rounded-[14px] border border-(--sb-piedbd)"
+    class="sb-pied-carte relative overflow-hidden w-full flex flex-col rounded-[14px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
     style="--profil: {couleur};"
   >
     <div class="flex items-center justify-between px-2.5 pt-1.5">

@@ -24,7 +24,8 @@ let started = false;
 
 /** Une erreur ne s'affiche qu'une fois tant qu'elle ne change pas. */
 let lastError = "";
-function reportErrors(r: ExportReport) {
+function reportErrors(r: ExportReport | null | undefined) {
+  if (!r || !Array.isArray(r.errors)) return;
   const message = r.errors.join(" · ");
   if (message && message !== lastError) toasts.push({ type: "error", title: get(t)("playlist_export.title"), message });
   lastError = message;

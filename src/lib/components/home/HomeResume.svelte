@@ -189,11 +189,11 @@ async function playFromQueue(track: QueueTrack, index: number) {
      nommées seulement, pour que l'ordre des règles soit garanti. -->
 <div class="@container">
 <section class="hero-reprise relative overflow-hidden rounded-[20px] text-[#1a1c1a] dark:text-white
-                grid items-center gap-5 p-5 grid-cols-1
-                @2xl:grid-cols-[136px_minmax(0,1fr)]
-                @3xl:grid-cols-[148px_minmax(0,1fr)_240px]
-                @5xl:grid-cols-[172px_minmax(0,1fr)_270px] @5xl:gap-7 @5xl:p-6
-                @7xl:grid-cols-[192px_minmax(0,1fr)_300px]">
+                grid items-center gap-4 p-4 grid-cols-1
+                @2xl:grid-cols-[120px_minmax(0,1fr)]
+                @3xl:grid-cols-[132px_minmax(0,1fr)_240px]
+                @5xl:grid-cols-[144px_minmax(0,1fr)_270px] @5xl:gap-6 @5xl:p-5
+                @7xl:grid-cols-[156px_minmax(0,1fr)_300px]">
 
   <!-- Fond : la pochette floutée, ou un vert discret sans pochette -->
   {#if fiche.pochette}
@@ -213,7 +213,7 @@ async function playFromQueue(track: QueueTrack, index: number) {
   <!-- Pochette, cliquable comme le bouton principal -->
   <button type="button" onclick={mainAction} disabled={occupe}
           aria-label={enCours ? (isPlaying ? $t('home.pause_short') : $t('home.play')) : $t('home.resume_at')}
-          class="group relative w-32 @2xl:w-full aspect-square rounded-xl overflow-hidden bg-[#14161A] cursor-pointer
+          class="sonora-hero-cover group relative w-28 @2xl:w-full max-w-[156px] aspect-square rounded-xl overflow-hidden bg-[#14161A] cursor-pointer
                  shadow-[0_14px_34px_rgba(0,0,0,0.2)] dark:shadow-[0_20px_48px_rgba(0,0,0,0.5)] disabled:cursor-wait">
     {#if fiche.pochette}
       <CoverImg path={fiche.pochette} alt={fiche.album} size="full" class="w-full h-full object-cover" />

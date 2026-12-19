@@ -1,7 +1,14 @@
 <script lang="ts">
 import Icon from "@iconify/svelte";
 import { player } from "#lib/stores/player/player.store";
-import { queueState } from "#lib/stores/queue/queueState.store";
+import { queueState, orderMode } from "#lib/stores/queue/queueState.store";
+import { toasts } from "#lib/stores/ui/toast.store";
+import {
+  loadIndexedFolderGroups,
+  loadPlayCountsMap,
+  orderModeLabel,
+  type IndexedFolderGroup,
+} from "#lib/helper/queue/queueOrderHelper";
 import {
   nowPlayingOpened,
   nowPlayingTab,
@@ -10,7 +17,15 @@ import {
 } from "#lib/stores/player/nowPlayingOverlay.store";
 import { playerService } from "#lib/services/player/player.service";
 import { getLyrics, refreshLyrics, type Lyrics } from "#lib/services/lyrics/lyrics.service";
-import { parseLrc, findActiveLineIndex, type LrcLine } from "#lib/helper/lyrics/lrcParser";
+import {
+  parseLrc,
+  findActiveLineIndex,
+  computeLineWords,
+  findActiveWordIndex,
+  type LrcLine,
+  type LrcWord,
+} from "#lib/helper/lyrics/lrcParser";
+import { hasNonLatinIndic, romanizeLine } from "#lib/helper/lyrics/transliterate";
 import { resolveCoverSrc } from "#lib/helper/tools/coverHelper";
 import { displayTitle } from "#lib/helper/tools/stringTools";
 import { minutesSeconds, formatTime } from "#lib/helper/tools/dateTools";
@@ -102,6 +117,134 @@ const previousTracks = $derived(
     : [],
 );
 
+// Collapsed-by-default session History toggle inside Queue panel
+let historyExpanded = $state(false);
+
+// ─── Library Folder Picker in Queue Header (zero OS dialog lag) ───
+let folderMenuOpen = $state(false);
+let folderLoading = $state(false);
+let folderGroups = $state<IndexedFolderGroup[]>([]);
+let folderWrapEl = $state<HTMLDivElement | null>(null);
+
+async function toggleFolderMenu() {
+  folderMenuOpen = !folderMenuOpen;
+  if (!folderMenuOpen) return;
+  folderLoading = true;
+  try {
+    folderGroups = await loadIndexedFolderGroups(pathFile);
+  } finally {
+    folderLoading = false;
+  }
+}
+
+async function handleReplaceWithFolder(group: IndexedFolderGroup) {
+  const count = await queueState.replaceUpcoming(group.tracks);
+  folderMenuOpen = false;
+  toasts.push({
+    type: count > 0 ? "success" : "info",
+    title: count > 0 ? `Queued ${count} ${count === 1 ? "track" : "tracks"} from "${group.name}"` : "No new tracks to add",
+    duration: 2400,
+  });
+}
+
+async function handleAppendFolder(group: IndexedFolderGroup) {
+  const count = await queueState.appendUpcoming(group.tracks);
+  folderMenuOpen = false;
+  toasts.push({
+    type: count > 0 ? "success" : "info",
+    title: count > 0 ? `Added ${count} ${count === 1 ? "track" : "tracks"} from "${group.name}"` : "No new tracks to add",
+    duration: 2400,
+  });
+}
+
+async function handleCycleOrderMode() {
+  const current = $orderMode;
+  const playCounts = current === "shuffle" ? await loadPlayCountsMap() : undefined;
+  const next = await queueState.cycleOrderMode(playCounts);
+  toasts.push({
+    type: "info",
+    title: orderModeLabel(next),
+    duration: 1800,
+  });
+}
+
+$effect(() => {
+  if (!folderMenuOpen) return;
+  const onDocClick = (e: MouseEvent) => {
+    const target = e.target as Node | null;
+    if (folderWrapEl && target && !folderWrapEl.contains(target)) {
+      folderMenuOpen = false;
+    }
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      folderMenuOpen = false;
+    }
+  };
+  const timer = setTimeout(() => {
+    document.addEventListener("click", onDocClick);
+  }, 20);
+  document.addEventListener("keydown", onKeyDown, true);
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener("click", onDocClick);
+    document.removeEventListener("keydown", onKeyDown, true);
+  };
+});
+
+// ─── Drag-and-drop queue reordering (Up Next) ───
+let dragFromRealIndex = $state<number | null>(null);
+let dropTarget = $state<{ realIndex: number; pos: "above" | "below" } | null>(null);
+
+function handleDragStart(e: DragEvent, realIndex: number) {
+  dragFromRealIndex = realIndex;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(realIndex));
+  }
+}
+
+function handleDragOver(e: DragEvent, realIndex: number) {
+  if (dragFromRealIndex === null) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+  const target = e.currentTarget as HTMLElement | null;
+  if (!target) return;
+  const rect = target.getBoundingClientRect();
+  const pos: "above" | "below" = e.clientY < rect.top + rect.height / 2 ? "above" : "below";
+  if (!dropTarget || dropTarget.realIndex !== realIndex || dropTarget.pos !== pos) {
+    dropTarget = { realIndex, pos };
+  }
+}
+
+function handleDragLeave(e: DragEvent, realIndex: number) {
+  const related = e.relatedTarget as Node | null;
+  const current = e.currentTarget as HTMLElement | null;
+  if (current && related && current.contains(related)) return;
+  if (dropTarget?.realIndex === realIndex) dropTarget = null;
+}
+
+function handleDrop(e: DragEvent, targetRealIndex: number) {
+  e.preventDefault();
+  const from = dragFromRealIndex;
+  const pos = dropTarget?.pos ?? "above";
+  dragFromRealIndex = null;
+  dropTarget = null;
+  if (from === null || from === targetRealIndex) return;
+
+  let to = pos === "below" ? targetRealIndex + 1 : targetRealIndex;
+  if (from < to) to -= 1;
+  if (to !== from) {
+    void queueState.reorderTracks(from, to);
+  }
+}
+
+function handleDragEnd() {
+  dragFromRealIndex = null;
+  dropTarget = null;
+}
+
 const audioFile = $derived($player?.audioFile);
 const audioTags = $derived(audioFile?.tags);
 const pathFile = $derived($player?.pathFile ?? currentQueueTrack?.path ?? null);
@@ -181,9 +324,13 @@ const libelleRepetition = $derived(
       : $t("player.repeat_off"),
 );
 
-// ─── Artwork resolution (sharp foreground + static blurred ambient backdrop) ───
+// ─── Artwork resolution (high-res full cover + static blurred ambient backdrop) ───
 const embeddedCover = $derived(audioTags?.attached_images?.[0]?.image_src ?? null);
-const sharpCoverPath = $derived(currentQueueTrack?.cover ?? embeddedCover ?? "/images/no-cd.png");
+const sharpCoverPath = $derived(
+  currentQueueTrack?.cover && currentQueueTrack.cover !== "/images/no-cd.png"
+    ? currentQueueTrack.cover
+    : embeddedCover ?? "/images/no-cd.png",
+);
 
 let bgCoverSrc = $state<string | null>(null);
 let bgCoverChemin = $state<string | null>(null);
@@ -245,9 +392,55 @@ let lyricsScrollEl = $state<HTMLDivElement | null>(null);
 let lineRefs: Record<number, HTMLElement> = {};
 let lastScrolledIndex = -1;
 
+const ROMANIZE_KEY = "sonora:romanize-lyrics";
+let romanizeEnabled = $state(
+  typeof window !== "undefined" ? window.localStorage.getItem(ROMANIZE_KEY) === "true" : false,
+);
+
+function toggleRomanize() {
+  romanizeEnabled = !romanizeEnabled;
+  try {
+    window.localStorage.setItem(ROMANIZE_KEY, String(romanizeEnabled));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const currentMs = $derived(($player?.jsPosition ?? 0) * 1000);
 const activeLineIndex = $derived(
   syncedLines.length > 0 ? findActiveLineIndex(syncedLines, currentMs) : -1,
+);
+
+const lyricsHasIndic = $derived.by(() => {
+  if (syncedLines.length > 0) return syncedLines.some((l) => hasNonLatinIndic(l.text));
+  return hasNonLatinIndic(lyrics?.plain);
+});
+
+const showRomanized = $derived(romanizeEnabled && lyricsHasIndic);
+
+// Precompute word timing arrays per line once per lyrics/romanize change (zero per-frame allocations)
+const lineWordsMap = $derived.by(() => {
+  if (syncedLines.length === 0) return [] as LrcWord[][];
+  return syncedLines.map((line, i) => {
+    const nextTime = i + 1 < syncedLines.length ? syncedLines[i + 1].timeMs : null;
+    const rawWords = computeLineWords(line, nextTime);
+    if (!showRomanized) return rawWords;
+    return rawWords.map((w) => ({ timeMs: w.timeMs, text: romanizeLine(w.text) }));
+  });
+});
+
+const activeWordIndex = $derived(
+  activeLineIndex >= 0 && lineWordsMap[activeLineIndex]
+    ? findActiveWordIndex(lineWordsMap[activeLineIndex], currentMs)
+    : -1,
+);
+
+const displayPlainLyrics = $derived(
+  lyrics?.plain
+    ? showRomanized
+      ? lyrics.plain.split("\n").map((l) => romanizeLine(l)).join("\n")
+      : lyrics.plain
+    : "",
 );
 
 $effect(() => {
@@ -321,9 +514,18 @@ $effect(() => {
   const isSeek = Math.abs(idx - lastScrolledIndex) > 3 || lastScrolledIndex === -1;
   lastScrolledIndex = idx;
 
-  el.scrollIntoView({
+  // Frame active lyric slightly above center (~42% from top of scroll viewport)
+  const containerRect = lyricsScrollEl.getBoundingClientRect();
+  const elRect = el.getBoundingClientRect();
+  const targetTop =
+    lyricsScrollEl.scrollTop +
+    (elRect.top - containerRect.top) -
+    lyricsScrollEl.clientHeight * 0.42 +
+    elRect.height / 2;
+
+  lyricsScrollEl.scrollTo({
+    top: Math.max(0, targetTop),
     behavior: isSeek ? "instant" : "smooth",
-    block: "center",
   });
 });
 
@@ -342,20 +544,20 @@ function handleSeekToLine(timeMs: number) {
     aria-label="Now Playing and Queue"
   >
     <!-- Static ambient artwork backdrop behind Obsidian canvas (zero idle animation) -->
-    <div class="sonora-immersive-backdrop absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="sonora-immersive-backdrop absolute inset-0 z-0 overflow-hidden pointer-events-none">
       {#if bgCoverChemin}
         <BlurredCover
           path={bgCoverChemin}
-          saturation={1.65}
-          flou={6}
-          rayon={64}
-          class="sonora-immersive-backdrop-img w-full h-full object-cover scale-115"
+          saturation={1.95}
+          flou={4}
+          rayon={48}
+          class="sonora-immersive-backdrop-img absolute -inset-[12%] w-[124%] h-[124%] object-cover"
         />
       {:else if bgCoverSrc}
         <img
           src={bgCoverSrc}
           alt=""
-          class="sonora-immersive-backdrop-img w-full h-full object-cover scale-115"
+          class="sonora-immersive-backdrop-img absolute -inset-[12%] w-[124%] h-[124%] object-cover"
         />
       {:else}
         <div class="sonora-immersive-fallback-glow w-full h-full"></div>
@@ -367,15 +569,23 @@ function handleSeekToLine(timeMs: number) {
     <div class="relative z-10 flex-1 min-h-0 px-6 md:px-10 py-6 md:py-8 grid grid-cols-1 lg:grid-cols-[minmax(320px,0.92fr)_minmax(380px,1.08fr)] gap-6 lg:gap-10 max-w-[1440px] w-full mx-auto items-center">
       <!-- ═══ LEFT PANE : Sharp Album Artwork & Liquid Glass Controls ═══ -->
       <section class="flex flex-col items-center justify-center min-w-0 w-full max-w-[440px] mx-auto">
-        <!-- Sharp full-color album artwork (zero frosted glass over art, subtle 1px inner rim & restrained 3D tilt) -->
-        <div class="sonora-stage-art sonora-art-tilt relative w-full max-w-[330px] xl:max-w-[360px] aspect-square rounded-[20px] overflow-hidden bg-(--np-art-bg) shadow-[0_24px_56px_rgba(0,0,0,0.28)] dark:shadow-[0_28px_64px_rgba(0,0,0,0.62)]">
-          <CoverImg
-            path={sharpCoverPath}
-            alt={trackTitle}
-            class="w-full h-full object-cover"
-          />
-          <div class="sonora-art-specular pointer-events-none absolute inset-0 rounded-[20px]"></div>
-          <div class="pointer-events-none absolute inset-0 rounded-[20px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.10)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]"></div>
+        <!-- Sharp full-color high-res album artwork with subtle ambient cover halo -->
+        <div class="relative w-full max-w-[330px] xl:max-w-[360px]">
+          <div
+            class="sonora-art-halo pointer-events-none absolute -inset-10 rounded-full"
+            aria-hidden="true"
+            style:background-image={bgCoverSrc ? `url("${bgCoverSrc}")` : undefined}
+          ></div>
+          <div class="sonora-stage-art sonora-art-tilt relative w-full aspect-square rounded-[16px] overflow-hidden bg-(--np-art-bg) shadow-[0_24px_56px_rgba(0,0,0,0.28)] dark:shadow-[0_28px_64px_rgba(0,0,0,0.62)]">
+            <CoverImg
+              path={sharpCoverPath}
+              size="full"
+              alt={trackTitle}
+              class="w-full h-full object-cover"
+            />
+            <div class="sonora-art-specular pointer-events-none absolute inset-0 rounded-[16px]"></div>
+            <div class="pointer-events-none absolute inset-0 rounded-[16px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.10)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]"></div>
+          </div>
         </div>
 
         <div class="sonora-stage-meta w-full flex flex-col items-center">
@@ -413,13 +623,17 @@ function handleSeekToLine(timeMs: number) {
           <div class="mt-4 flex items-center justify-center gap-2.5">
             <button
               type="button"
-              class="sonora-immersive-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer {$queueState.isShuffled ? 'text-(--np-accent-tx) is-active' : 'text-(--np-tx2)'}"
-              title={$t("player.shuffle")}
-              aria-label={$t("player.shuffle")}
-              aria-pressed={$queueState.isShuffled}
-              onclick={() => queueState.setIsShuffled(!$queueState.isShuffled)}
+              class="sonora-immersive-icon-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer {$orderMode !== 'normal' ? 'text-(--np-accent-tx) is-active' : 'text-(--np-tx2)'}"
+              title={orderModeLabel($orderMode)}
+              aria-label={orderModeLabel($orderMode)}
+              aria-pressed={$orderMode !== "normal"}
+              onclick={handleCycleOrderMode}
             >
-              <Icon icon="material-symbols-light:shuffle-rounded" width={21} />
+              {#if $orderMode === "most_played"}
+                <Icon icon="lucide:trending-up" width={18} />
+              {:else}
+                <Icon icon="material-symbols-light:shuffle-rounded" width={21} />
+              {/if}
             </button>
 
             <button
@@ -533,8 +747,11 @@ function handleSeekToLine(timeMs: number) {
         </div>
       </section>
 
-      <!-- ═══ RIGHT PANE : Detached Liquid Glass Queue / Lyrics Card ═══ -->
-      <section class="sonora-immersive-panel sonora-stage-panel flex flex-col h-[52vh] lg:h-[min(76vh,700px)] min-h-[340px] w-full overflow-hidden">
+      <!-- ═══ RIGHT PANE : Detached Liquid Glass Queue / Borderless Lyrics Stage ═══ -->
+      <section
+        class="sonora-immersive-panel sonora-stage-panel flex flex-col h-[52vh] lg:h-[min(76vh,700px)] min-h-[340px] w-full overflow-hidden"
+        class:is-lyrics-mode={$nowPlayingTab === "lyrics"}
+      >
         <!-- Card Header: Capsule Tab Switcher + Contextual Actions -->
         <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-(--np-divider) shrink-0">
           <!-- Liquid Glass Queue | Lyrics capsule with gliding pill -->
@@ -574,21 +791,114 @@ function handleSeekToLine(timeMs: number) {
           </div>
 
           <!-- Contextual controls -->
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
             {#if $nowPlayingTab === "queue"}
-              <span class="text-[12px] font-medium tabular-nums text-(--np-mu)">
+              <span class="text-[12px] font-medium tabular-nums text-(--np-mu) mr-0.5">
                 {upcomingTracks.length} up next
               </span>
               {#if upcomingTracks.length > 0}
                 <button
                   type="button"
                   onclick={() => queueState.clearUpcoming()}
-                  class="px-3 py-1.5 rounded-full text-[12px] font-medium text-(--np-tx2) hover:text-(--np-tx) hover:bg-(--np-row-hover) cursor-pointer transition-colors"
+                  class="px-2.5 py-1.5 rounded-full text-[12px] font-medium text-(--np-tx2) hover:text-(--np-tx) hover:bg-(--np-row-hover) cursor-pointer transition-colors"
                 >
                   Clear
                 </button>
               {/if}
+              <!-- Compact Library Folder Picker -->
+              <div class="relative" bind:this={folderWrapEl}>
+                <button
+                  type="button"
+                  onclick={toggleFolderMenu}
+                  aria-expanded={folderMenuOpen}
+                  aria-label="Queue folder"
+                  title="Queue folder"
+                  class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors
+                         {folderMenuOpen ? 'bg-(--np-tab-ind-bg) text-(--np-accent-tx)' : 'text-(--np-tx2) hover:text-(--np-tx) hover:bg-(--np-row-hover)'}"
+                >
+                  <Icon icon="lucide:folder-plus" width={15} />
+                </button>
+
+                {#if folderMenuOpen}
+                  <div
+                    role="dialog"
+                    aria-label="Queue library folder"
+                    class="sonora-folder-popover absolute right-0 top-full mt-2 w-[300px] max-h-[250px] flex flex-col rounded-[16px] overflow-hidden z-40"
+                  >
+                    <div class="px-3.5 pt-3 pb-2 border-b border-(--np-divider) shrink-0">
+                      <span class="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-(--np-eyebrow)">
+                        Queue Folder
+                      </span>
+                    </div>
+
+                    <div class="overflow-y-auto scrollbar-app p-1.5 space-y-0.5">
+                      {#if folderLoading}
+                        <div class="px-3 py-6 text-center text-[12px] text-(--np-mu)">
+                          Loading folders…
+                        </div>
+                      {:else if folderGroups.length === 0}
+                        <div class="px-3 py-6 text-center text-[12px] text-(--np-mu)">
+                          No indexed folders found.
+                        </div>
+                      {:else}
+                        {#each folderGroups as group (group.path)}
+                          <div class="flex items-center gap-2 px-2.5 py-2 rounded-[10px] hover:bg-(--np-row-hover) transition-colors">
+                            <Icon
+                              icon="lucide:folder"
+                              width={14}
+                              class="shrink-0 {group.isCurrent ? 'text-(--np-accent-tx)' : 'text-(--np-mu)'}"
+                            />
+                            <div class="min-w-0 flex-1">
+                              <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-[12.5px] font-medium text-(--np-tx) truncate">{group.name}</span>
+                                {#if group.isCurrent}
+                                  <span class="shrink-0 px-1.5 py-px rounded text-[9.5px] font-semibold uppercase tracking-[0.04em] bg-[#C9A779]/20 text-(--np-accent-tx)">
+                                    Now
+                                  </span>
+                                {/if}
+                              </div>
+                              <div class="text-[11px] tabular-nums text-(--np-mu)">
+                                {group.tracks.length} {group.tracks.length === 1 ? "track" : "tracks"}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onclick={() => handleReplaceWithFolder(group)}
+                              title="Replace Up Next"
+                              class="shrink-0 px-2 py-1 rounded-md text-[11px] font-medium text-(--np-tx2) hover:text-(--np-tx) hover:bg-white/10 cursor-pointer transition-colors"
+                            >
+                              Replace
+                            </button>
+                            <button
+                              type="button"
+                              onclick={() => handleAppendFolder(group)}
+                              title="Add to end"
+                              aria-label="Add {group.name} to end"
+                              class="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-(--np-accent-tx) hover:bg-[#C9A779]/18 cursor-pointer transition-colors"
+                            >
+                              <Icon icon="lucide:plus" width={14} />
+                            </button>
+                          </div>
+                        {/each}
+                      {/if}
+                    </div>
+                  </div>
+                {/if}
+              </div>
             {:else}
+              {#if lyricsStatus === "ready" && lyricsHasIndic}
+                <button
+                  type="button"
+                  onclick={toggleRomanize}
+                  aria-pressed={romanizeEnabled}
+                  title="Transliterate lyrics into English letters"
+                  class="sonora-romanize-pill inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer"
+                  class:is-active={romanizeEnabled}
+                >
+                  <span class="font-semibold">Aa</span>
+                  <span>Romanize</span>
+                </button>
+              {/if}
               {#if lyricsStatus === "ready" && syncedLines.length > 0}
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-(--acc-500)/18 text-(--np-accent-tx) border border-(--acc-500)/30">
                   {$t("lyrics.synced")}
@@ -624,9 +934,60 @@ function handleSeekToLine(timeMs: number) {
                     <p class="mt-1 text-[12.5px] text-(--np-mu)">Select an album or track to build your listening queue.</p>
                   </div>
                 {:else}
+                  <!-- Minimal Collapsed-by-Default Played History (above Playing Now) -->
+                  {#if previousTracks.length > 0}
+                    <div class="px-2 pt-1 pb-1">
+                      <button
+                        type="button"
+                        onclick={() => (historyExpanded = !historyExpanded)}
+                        aria-expanded={historyExpanded}
+                        class="sonora-history-toggle w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[10px] cursor-pointer text-(--np-mu) hover:text-(--np-tx)"
+                      >
+                        <span class="flex items-center gap-1.5 text-[11px] font-medium tracking-[0.02em]">
+                          <Icon icon="lucide:history" width={12} class="opacity-80" />
+                          <span>Previous</span>
+                          <span class="opacity-60">·</span>
+                          <span class="tabular-nums">{previousTracks.length} {previousTracks.length === 1 ? "track" : "tracks"}</span>
+                        </span>
+                        <Icon
+                          icon="lucide:chevron-down"
+                          width={13}
+                          class="opacity-70 transition-transform duration-200 {historyExpanded ? 'rotate-180' : ''}"
+                        />
+                      </button>
+
+                      {#if historyExpanded}
+                        <div class="mt-1.5 mb-1 space-y-1 opacity-85 hover:opacity-100 transition-opacity">
+                          {#each previousTracks as item (item.track.queueId)}
+                            <button
+                              type="button"
+                              onclick={() => handlePlayQueueIndex(item.realIndex)}
+                              class="sonora-queue-row w-full flex items-center gap-3 p-2 rounded-[14px] text-left cursor-pointer"
+                            >
+                              <div class="w-9 h-9 shrink-0 rounded-[8px] overflow-hidden bg-(--np-art-bg) ring-1 ring-black/8 dark:ring-white/10">
+                                <CoverImg path={item.track.cover ?? "/images/no-cd.png"} alt={item.track.title} class="w-full h-full object-cover" />
+                              </div>
+                              <div class="min-w-0 flex-1">
+                                <div class="text-[13px] font-medium text-(--np-tx) truncate">{item.track.title}</div>
+                                <div class="text-[11.5px] text-(--np-mu) truncate">{item.track.artist ?? $t("common.unknown_artist")}</div>
+                              </div>
+                              <span class="text-[12px] font-medium tabular-nums text-(--np-mu)">
+                                {item.track.duration ? formatTime(item.track.duration) : "--:--"}
+                              </span>
+                            </button>
+                          {/each}
+                        </div>
+                      {/if}
+                    </div>
+
+                    <div class="px-2 py-1">
+                      <div class="sonora-queue-divider h-px w-full"></div>
+                    </div>
+                  {/if}
+
                   <!-- Active Track Snapshot Card -->
                   {#if currentQueueTrack}
-                    <div class="px-2 pt-1 pb-2.5">
+                    <div class="px-2 pt-1.5 pb-2.5">
                       <div class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-(--np-eyebrow) mb-2 px-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-(--acc-600,#A88450) dark:bg-(--acc-500,#D6BE96) shadow-[0_0_8px_rgba(214,190,150,0.8)]"></span>
                         <span>Playing Now</span>
@@ -652,12 +1013,17 @@ function handleSeekToLine(timeMs: number) {
                     </div>
                   {/if}
 
-                  <!-- Up Next Tracks -->
+                  <!-- Up Next Tracks (Drag to Reorder) -->
                   <div class="px-2 pt-2.5">
-                    <div class="flex items-center justify-between px-1 mb-2">
+                    <div class="flex items-center justify-between gap-2 px-1 mb-2">
                       <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-(--np-eyebrow)">
                         Up Next
                       </span>
+                      {#if upcomingTracks.length > 1}
+                        <span class="text-[11px] text-(--np-mu) opacity-75">
+                          Drag to reorder
+                        </span>
+                      {/if}
                     </div>
 
                     {#if upcomingTracks.length === 0}
@@ -667,13 +1033,36 @@ function handleSeekToLine(timeMs: number) {
                     {:else}
                       <div class="space-y-1">
                         {#each upcomingTracks as item (item.track.queueId)}
-                          <div class="sonora-queue-row group flex items-center gap-3 p-2 rounded-[14px]">
+                          {@const isDragging = dragFromRealIndex === item.realIndex}
+                          {@const isDropAbove = dropTarget?.realIndex === item.realIndex && dropTarget.pos === "above" && dragFromRealIndex !== item.realIndex}
+                          {@const isDropBelow = dropTarget?.realIndex === item.realIndex && dropTarget.pos === "below" && dragFromRealIndex !== item.realIndex}
+                          <div
+                            draggable="true"
+                            ondragstart={(e) => handleDragStart(e, item.realIndex)}
+                            ondragover={(e) => handleDragOver(e, item.realIndex)}
+                            ondragleave={(e) => handleDragLeave(e, item.realIndex)}
+                            ondrop={(e) => handleDrop(e, item.realIndex)}
+                            ondragend={handleDragEnd}
+                            class="sonora-queue-row relative group flex items-center gap-2 p-2 rounded-[14px]"
+                            class:sonora-dragging={isDragging}
+                            class:sonora-drop-above={isDropAbove}
+                            class:sonora-drop-below={isDropBelow}
+                            role="listitem"
+                          >
+                            <span
+                              class="w-4 shrink-0 flex items-center justify-center text-(--np-mu) opacity-0 group-hover:opacity-75 cursor-grab active:cursor-grabbing transition-opacity"
+                              aria-hidden="true"
+                              title="Drag to reorder"
+                            >
+                              <Icon icon="lucide:grip-vertical" width={14} />
+                            </span>
+
                             <button
                               type="button"
                               onclick={() => handlePlayQueueIndex(item.realIndex)}
                               class="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
                             >
-                              <span class="w-5 text-center text-[12px] font-medium tabular-nums text-(--np-mu) group-hover:text-(--np-accent-tx)">
+                              <span class="w-4 text-center text-[12px] font-medium tabular-nums text-(--np-mu) group-hover:text-(--np-accent-tx)">
                                 {item.upNextNumber}
                               </span>
                               <div class="w-10 h-10 shrink-0 rounded-[9px] overflow-hidden bg-(--np-art-bg) ring-1 ring-black/8 dark:ring-white/10">
@@ -707,41 +1096,12 @@ function handleSeekToLine(timeMs: number) {
                       </div>
                     {/if}
                   </div>
-
-                  <!-- Previously Played (if any) -->
-                  {#if previousTracks.length > 0}
-                    <div class="px-2 pt-3 pb-2">
-                      <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-(--np-mu) px-1 mb-1.5">
-                        Previously Played
-                      </div>
-                      <div class="space-y-1 opacity-75 hover:opacity-100 transition-opacity">
-                        {#each previousTracks as item (item.track.queueId)}
-                          <button
-                            type="button"
-                            onclick={() => handlePlayQueueIndex(item.realIndex)}
-                            class="sonora-queue-row w-full flex items-center gap-3 p-2 rounded-[14px] text-left cursor-pointer"
-                          >
-                            <div class="w-9 h-9 shrink-0 rounded-[8px] overflow-hidden bg-(--np-art-bg) ring-1 ring-black/8 dark:ring-white/10">
-                              <CoverImg path={item.track.cover ?? "/images/no-cd.png"} alt={item.track.title} class="w-full h-full object-cover" />
-                            </div>
-                            <div class="min-w-0 flex-1">
-                              <div class="text-[13px] font-medium text-(--np-tx) truncate">{item.track.title}</div>
-                              <div class="text-[11.5px] text-(--np-mu) truncate">{item.track.artist ?? $t("common.unknown_artist")}</div>
-                            </div>
-                            <span class="text-[12px] font-medium tabular-nums text-(--np-mu)">
-                              {item.track.duration ? formatTime(item.track.duration) : "--:--"}
-                            </span>
-                          </button>
-                        {/each}
-                      </div>
-                    </div>
-                  {/if}
                 {/if}
               </div>
             {:else}
               <!-- Lyrics View -->
               <div
-                class="flex-1 overflow-y-auto scrollbar-app px-6 py-4"
+                class="sonora-lyrics-scroll flex-1 overflow-y-auto scrollbar-app px-6 py-4"
                 bind:this={lyricsScrollEl}
               >
                 {#if !pathFile || lyricsStatus === "idle"}
@@ -784,27 +1144,39 @@ function handleSeekToLine(timeMs: number) {
                     </button>
                   </div>
                 {:else if syncedLines.length > 0}
-                  <div class="flex flex-col gap-1.5 py-6">
+                  <div class="flex flex-col gap-[1.55rem] py-[18vh]">
                     {#each syncedLines as line, i (i)}
+                      {@const words = lineWordsMap[i] ?? []}
+                      {@const isActive = i === activeLineIndex}
+                      {@const dist = activeLineIndex < 0 ? Math.min(3, i + 1) : Math.min(3, Math.abs(i - activeLineIndex))}
                       <button
                         type="button"
                         bind:this={lineRefs[i]}
                         onclick={() => handleSeekToLine(line.timeMs)}
-                        class:lyric-active={i === activeLineIndex}
+                        data-dist={dist}
+                        class:lyric-active={isActive}
                         class:lyric-past={i < activeLineIndex}
                         class:lyric-future={i > activeLineIndex}
-                        class="lyric-line block w-full text-left cursor-pointer px-3 py-2.5 rounded-[14px]
-                               font-display text-[26px] md:text-[30px] leading-[1.2] font-bold tracking-[-0.02em]
-                               transition-all duration-300 ease-out hover:bg-(--np-row-hover)"
+                        class="lyric-line block w-full text-left cursor-pointer px-3 py-1 rounded-[14px]
+                               font-display font-bold tracking-[-0.022em]
+                               hover:bg-(--np-row-hover)"
                       >
-                        {line.text || "♪"}
+                        {#if isActive && words.length > 0}
+                          {#each words as word, wi (wi)}{wi > 0 ? " " : ""}<span
+                              class="lyric-word"
+                              class:lyric-word-active={wi === activeWordIndex}
+                              class:lyric-word-past={wi < activeWordIndex}
+                              class:lyric-word-future={wi > activeWordIndex}
+                            >{word.text}</span>{/each}
+                        {:else}
+                          {showRomanized ? romanizeLine(line.text) : (line.text || "♪")}
+                        {/if}
                       </button>
                     {/each}
-                    <div class="h-32"></div>
                   </div>
                 {:else if lyrics?.plain}
-                  <div class="text-[17px] leading-relaxed font-medium text-(--np-tx) opacity-85 whitespace-pre-line py-6">
-                    {lyrics.plain}
+                  <div class="font-display text-[19px] leading-relaxed font-semibold text-(--np-tx) opacity-85 whitespace-pre-line py-8">
+                    {displayPlainLyrics}
                   </div>
                 {/if}
                 {#if lyricsStatus === "ready" && lyrics?.source}

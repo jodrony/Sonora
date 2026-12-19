@@ -369,7 +369,7 @@ onMount(() => {
           <button
             type="button"
             class="w-9 shrink-0 rounded-xl flex items-center justify-center cursor-pointer transition-colors
-                   bg-(--sb-s1) border border-(--sb-bd) text-(--sb-tx2) hover:border-(--sb-bd2) hover:text-(--sb-tx)"
+                   text-(--sb-tx2) hover:bg-black/[0.04] dark:hover:bg-white/[0.04] hover:text-(--sb-tx)"
             onclick={(e) => menuBibliotheque = openSubMenu(e)}
             title={$t('sidebar.library_options')}
             aria-label={$t('sidebar.library_options')}

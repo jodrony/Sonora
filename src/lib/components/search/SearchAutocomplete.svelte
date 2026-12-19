@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { detectOS } from "#lib/helper/tools/osDetection";
   import { sourceFilter } from "#lib/stores/source/sourceFilter.store";
   import { profilSelector } from "#lib/stores/profil/profil.store";
   import Icon from "@iconify/svelte";
@@ -148,7 +147,6 @@
       default: return '';
     }
   }
-  const raccourci = detectOS() === 'macos' ? '⌘ K' : 'Ctrl K';
 </script>
 
 <div class="relative w-full">
@@ -156,7 +154,7 @@
        plutôt que de la seule zone de saisie. -->
   <div
     data-focus-ring="row"
-    class="group relative flex items-center gap-2.5 h-9 pl-3 pr-1.5 rounded-[10px] border
+    class="group relative flex items-center gap-2.5 h-9 px-3 rounded-[10px] border
            transition-[background-color,border-color,box-shadow] duration-150
            bg-white border-(--c-bord) hover:border-(--c-bord2)
            focus-within:border-emerald-500/60 focus-within:shadow-[0_0_0_3px_rgba(34,197,94,0.14)]
@@ -186,12 +184,6 @@
       autocomplete="off"
       spellcheck="false"
     />
-    <!-- Le raccourci existe (layout) : on le montre tant que le champ est vide. -->
-    {#if !query}
-      <kbd class="hidden lg:inline-flex group-focus-within:hidden shrink-0 items-center h-5.5 px-1.5 rounded-md border pointer-events-none
-                  font-mono text-[10.5px] leading-none text-[#5e625d] dark:text-[#8b948f]
-                  border-(--c-bord) dark:border-[#2e3632] bg-(--c-kbd) dark:bg-[#0b0d0c]">{raccourci}</kbd>
-    {/if}
   </div>
 
   <!-- Dropdown résultats -->

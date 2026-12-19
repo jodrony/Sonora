@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { invoke } from "@tauri-apps/api/core";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import Icon from "@iconify/svelte";
   import { settingsStore } from "#lib/stores/settings/settings.store";
   import { toggleMiniPlayer } from "#lib/stores/ui/miniPlayer.store";
@@ -8,6 +9,10 @@
   import { detectOS } from "#lib/helper/tools/osDetection";
   import LogoRustMusic from "#lib/components/ui/logo/LogoRustMusic.svelte";
   import SidebarButton from "#lib/components/sidebar/SidebarButton.svelte";
+  import { goto } from "$app/navigation";
+  import { closeNowPlaying } from "#lib/stores/player/nowPlayingOverlay.store";
+  import { toasts } from "#lib/stores/ui/toast.store";
+  import { portal } from "#lib/helper/portal";
   import type { Snippet } from "svelte";
 
   /**
@@ -80,6 +85,65 @@
     if (minimizeToTray) appWindow.hide();
     else appWindow.close();
   }
+
+  // ─── Creator Signature: About Popover (BETA click) + 5-click Easter Egg ───
+  let aboutOpen = $state(false);
+  let aboutEl = $state<HTMLDivElement | null>(null);
+  let logoClicks = 0;
+  let logoClickTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function handleBetaClick() {
+    aboutOpen = !aboutOpen;
+  }
+
+  function openSocial(url: string) {
+    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+      openUrl(url).catch(() => window.open(url, "_blank", "noopener,noreferrer"));
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function handleWordmarkClick() {
+    closeNowPlaying();
+    void goto("/");
+    logoClicks += 1;
+    clearTimeout(logoClickTimer);
+    if (logoClicks >= 5) {
+      logoClicks = 0;
+      toasts.push({
+        type: "success",
+        title: "SONORA V2 — Crafted by @jodrony",
+        duration: 3200,
+      });
+      return;
+    }
+    logoClickTimer = setTimeout(() => {
+      logoClicks = 0;
+    }, 2200);
+  }
+
+  $effect(() => {
+    if (!aboutOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (aboutEl && target && !aboutEl.contains(target)) {
+        aboutOpen = false;
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") aboutOpen = false;
+    };
+    const timer = setTimeout(() => {
+      document.addEventListener("click", onPointerDown);
+    }, 20);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  });
 </script>
 
 <!-- Bouton mini-lecteur : action de fenêtre (always-on-top compact), donc
@@ -142,8 +206,86 @@
 
   <!-- Marque. `sidebar` pour les couleurs du bouton, pas pour le fond. Le bouton
        de repli suit le logo, presque collé ; caché sur mobile, où le menu s'ouvre autrement. -->
-  <div data-tauri-drag-region class="sidebar flex items-center gap-1 h-full pr-3 shrink-0 {nativeButtons ? 'pl-[88px]' : 'pl-5'}">
-    <span class="flex pointer-events-none"><LogoRustMusic width={140} /></span>
+  <div data-tauri-drag-region class="sidebar relative flex items-center gap-1 h-full pr-3 shrink-0 {nativeButtons ? 'pl-[88px]' : 'pl-5'}">
+    <span class="flex" data-tauri-drag-region="false">
+      <LogoRustMusic
+        width={140}
+        onWordmarkClick={handleWordmarkClick}
+        onBetaClick={handleBetaClick}
+      />
+    </span>
+
+    {#if aboutOpen}
+      <div
+        use:portal
+        bind:this={aboutEl}
+        role="dialog"
+        aria-label="About SONORA"
+        class="sonora-about-popover fixed top-[58px] left-5 z-[9998] w-[264px] rounded-[14px] p-3.5 select-none"
+      >
+        <!-- Top row: emblem + SONORA + v2 tag + close -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <img
+              src="/sonora-logo.png"
+              alt=""
+              width="20"
+              height="20"
+              class="w-5 h-5 rounded-full shrink-0 object-cover"
+              draggable="false"
+            />
+            <span class="font-display text-[13.5px] font-semibold tracking-[0.12em] text-[#14161A] dark:text-[#F1F0EC]">
+              SONORA
+            </span>
+            <span class="px-1.5 py-[1px] rounded text-[10px] font-medium tabular-nums bg-black/6 text-[#5C6370] dark:bg-white/8 dark:text-[#C9A779] border border-black/8 dark:border-white/10">
+              v2
+            </span>
+          </div>
+          <button
+            type="button"
+            onclick={() => (aboutOpen = false)}
+            aria-label="Close"
+            class="sonora-needle-btn w-6 h-6 rounded-md flex items-center justify-center cursor-pointer text-[#5C6370] dark:text-[#858A94] hover:text-[#14161A] dark:hover:text-[#F1F0EC] hover:bg-black/6 dark:hover:bg-white/8"
+          >
+            <Icon icon="lucide:x" width={13} />
+          </button>
+        </div>
+
+        <!-- Single clean credit line -->
+        <p class="mt-3 text-[12.5px] text-[#3F4652] dark:text-[#C6CBD4]">
+          Built by <span class="font-medium text-[#14161A] dark:text-[#F1F0EC]">Rony Biswas</span>
+        </p>
+
+        <!-- Tactile icon-badge social buttons (no raw URLs) -->
+        <div class="mt-3 grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onclick={() => openSocial("https://www.instagram.com/theonly_rony/")}
+            aria-label="Instagram @theonly_rony"
+            class="sonora-social-btn inline-flex items-center justify-center gap-1.5 h-8 px-2 rounded-[9px] cursor-pointer text-[11px] font-medium min-w-0"
+          >
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
+            <span class="truncate">@theonly_rony</span>
+          </button>
+
+          <button
+            type="button"
+            onclick={() => openSocial("https://github.com/jodrony")}
+            aria-label="GitHub @jodrony"
+            class="sonora-social-btn inline-flex items-center justify-center gap-1.5 h-8 px-2 rounded-[9px] cursor-pointer text-[11px] font-medium min-w-0"
+          >
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" class="shrink-0" aria-hidden="true">
+              <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.75 1.05A9.34 9.34 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
+            </svg>
+            <span class="truncate">@jodrony</span>
+          </button>
+        </div>
+      </div>
+    {/if}
     {#if avecSidebar}
       <span class="hidden md:flex">
         <SidebarButton

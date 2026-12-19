@@ -9,7 +9,8 @@ import PlayerSoundBar from "./PlayerSoundBar.svelte";
 import { toggleQueuePanel, queuePanelOpened } from "#lib/stores/queue/queueUi.store";
 import { toggleLyricsPanel, lyricsPanelOpened } from "#lib/stores/lyrics/lyricsPanel.store";
 import { player } from "#lib/stores/player/player.store";
-import { queueState } from "#lib/stores/queue/queueState.store";
+import { queueState, orderMode } from "#lib/stores/queue/queueState.store";
+import { loadPlayCountsMap, orderModeLabel } from "#lib/helper/queue/queueOrderHelper";
 import { displayTitle } from "#lib/helper/tools/stringTools";
 import { dateToYear, minutesSeconds } from "#lib/helper/tools/dateTools";
 import ImgZoom from "#lib/components/ui/tools/ImgZoom.svelte";
@@ -253,9 +254,16 @@ const gros = "w-11 h-11 shrink-0 flex items-center justify-center rounded-full c
 
       <div class="justify-self-center w-full max-w-155 flex flex-col items-center gap-1.5 min-w-0 max-lg:max-w-none max-lg:col-span-2 max-lg:row-start-2">
         <div class="flex items-center gap-1.5">
-          <button type="button" class="{ib} {$queueState.isShuffled ? actif : ''}" title={$t("player.shuffle")} aria-label={$t("player.shuffle")} aria-pressed={$queueState.isShuffled}
-                  onclick={() => queueState.setIsShuffled(!$queueState.isShuffled)}>
-            <Icon icon="material-symbols-light:shuffle-rounded" width="22" />
+          <button type="button" class="{ib} {$orderMode !== 'normal' ? actif : ''}" title={orderModeLabel($orderMode)} aria-label={orderModeLabel($orderMode)} aria-pressed={$orderMode !== "normal"}
+                  onclick={async () => {
+                    const counts = $orderMode === "shuffle" ? await loadPlayCountsMap() : undefined;
+                    await queueState.cycleOrderMode(counts);
+                  }}>
+            {#if $orderMode === "most_played"}
+              <Icon icon="lucide:trending-up" width="19" />
+            {:else}
+              <Icon icon="material-symbols-light:shuffle-rounded" width="22" />
+            {/if}
           </button>
           <button type="button" class="{ib} max-[1250px]:hidden" title={$t("player.back10")} aria-label={$t("player.back10")}
                   onclick={() => playerService.seekTo(Math.max(0, jsPosition - 10))}>

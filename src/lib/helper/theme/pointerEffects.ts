@@ -10,25 +10,41 @@ const GLOW_SELECTOR = [
   ".recent-vedette",
   "aside.sidebar nav button.sb-nav-item",
   "aside.sidebar .group > button",
+  "aside.sidebar .shrink-0 button.rounded-xl",
+  "aside.sidebar .shrink-0 button.rounded-lg",
+  ".sb-pied-carte",
+  "[data-focus-ring=\"row\"].h-9",
+  ".biblio-maquette label.rg-field",
+  ".biblio-maquette button[class*=\"rounded-[10px]\"]",
+  ".biblio-maquette nav.rounded-xl",
+  ".biblio-maquette button.bg-\\(--rg-g\\)",
+  ".lecteur div[class*=\"bg-(--lc-menu)\"]",
+  "[role=\"menu\"]",
   ".card-album",
   ".card-artist",
+  ".sonora-hero-cover",
+  ".row-track",
+  ".row-track-detail",
+  ".row-track-compact",
+  ".row-album-track",
+  ".ligne-morceau",
   ".sonora-queue-row",
   ".sonora-playing-now-card",
   ".sonora-immersive-icon-btn",
   ".sonora-immersive-play",
   ".lecteur-lecture",
-  ".biblio-maquette button.bg-\\(--rg-g\\)",
 ].join(", ");
 
 const MAGNETIC_SELECTOR = [
   ".lecteur-lecture",
   ".sonora-immersive-play",
+  ".sonora-immersive-icon-btn",
   ".sonora-mode-switcher",
   ".dark button.bg-accent-500",
   ".biblio-maquette button.bg-\\(--rg-g\\)",
 ].join(", ");
 
-const TILT_SELECTOR = ".sonora-art-tilt";
+const TILT_SELECTOR = ".sonora-art-tilt, .card-album, .sonora-hero-cover";
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -64,10 +80,11 @@ export function initPointerEffects(): () => void {
   const root = document.documentElement;
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const isDisabled = () =>
-    mq.matches ||
+  const isSpotlightDisabled = () =>
     root.getAttribute("data-effets") === "legers" ||
     root.getAttribute("data-contrast") === "high";
+
+  const isMotionDisabled = () => mq.matches || isSpotlightDisabled();
 
   let rafId = 0;
   let lastX = 0;
@@ -78,24 +95,43 @@ export function initPointerEffects(): () => void {
   let activeMag: HTMLElement | null = null;
   let activeTilt: HTMLElement | null = null;
 
-  const resetAll = () => {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
+  const setGlobalVars = (x: number, y: number) => {
+    root.style.setProperty("--global-mx", `${Math.round(x)}px`);
+    root.style.setProperty("--global-my", `${Math.round(y)}px`);
+    root.style.setProperty("--global-active", "1");
+  };
+
+  const resetMotion = () => {
     clearGlow(activeGlow);
     clearMagnetic(activeMag);
     clearTilt(activeTilt);
     activeGlow = null;
     activeMag = null;
     activeTilt = null;
+  };
+
+  const resetAll = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    root.style.setProperty("--global-active", "0");
+    resetMotion();
     lastTarget = null;
   };
 
   const flush = () => {
     rafId = 0;
-    if (isDisabled()) {
+    if (isSpotlightDisabled()) {
       resetAll();
+      return;
+    }
+
+    // Zero-motion CSS spotlight variables update even when prefers-reduced-motion is active.
+    setGlobalVars(lastX, lastY);
+
+    if (isMotionDisabled()) {
+      resetMotion();
       return;
     }
 
@@ -127,7 +163,11 @@ export function initPointerEffects(): () => void {
       if (rect.width > 0 && rect.height > 0) {
         const nx = clamp((lastX - (rect.left + rect.width / 2)) / (rect.width / 2), -1, 1);
         const ny = clamp((lastY - (rect.top + rect.height / 2)) / (rect.height / 2), -1, 1);
-        const maxShift = magEl.classList.contains("sonora-mode-switcher") ? 1.5 : 2.8;
+        const maxShift = magEl.classList.contains("sonora-mode-switcher")
+          ? 1.5
+          : magEl.classList.contains("sonora-immersive-icon-btn")
+            ? 1.8
+            : 2.8;
         magEl.style.setProperty("--mag-x", `${(nx * maxShift).toFixed(2)}px`);
         magEl.style.setProperty("--mag-y", `${(ny * maxShift).toFixed(2)}px`);
       }
@@ -142,8 +182,9 @@ export function initPointerEffects(): () => void {
       if (rect.width > 0 && rect.height > 0) {
         const nx = clamp((lastX - (rect.left + rect.width / 2)) / (rect.width / 2), -1, 1);
         const ny = clamp((lastY - (rect.top + rect.height / 2)) / (rect.height / 2), -1, 1);
-        const rotY = (nx * 3).toFixed(2);
-        const rotX = (-ny * 3).toFixed(2);
+        const maxDeg = tiltEl.classList.contains("sonora-art-tilt") ? 3 : 1.5;
+        const rotY = (nx * maxDeg).toFixed(2);
+        const rotX = (-ny * maxDeg).toFixed(2);
         const px = Math.round(lastX - rect.left);
         const py = Math.round(lastY - rect.top);
         tiltEl.style.setProperty("--tilt-x", `${rotX}deg`);
@@ -157,7 +198,7 @@ export function initPointerEffects(): () => void {
   };
 
   const onPointerMove = (e: PointerEvent) => {
-    if (e.pointerType === "touch" || isDisabled()) return;
+    if (e.pointerType === "touch" || isSpotlightDisabled()) return;
     lastX = e.clientX;
     lastY = e.clientY;
     lastTarget = e.target;
@@ -169,10 +210,11 @@ export function initPointerEffects(): () => void {
   };
 
   const onMediaChange = () => {
-    if (isDisabled()) resetAll();
+    if (isSpotlightDisabled()) resetAll();
+    else if (isMotionDisabled()) resetMotion();
   };
 
-  document.addEventListener("pointermove", onPointerMove, { passive: true });
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
   document.addEventListener("pointerleave", resetAll, { passive: true });
   document.addEventListener("pointerout", onPointerOut, { passive: true });
   window.addEventListener("blur", resetAll, { passive: true });
@@ -180,7 +222,7 @@ export function initPointerEffects(): () => void {
 
   return () => {
     resetAll();
-    document.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointermove", onPointerMove);
     document.removeEventListener("pointerleave", resetAll);
     document.removeEventListener("pointerout", onPointerOut);
     window.removeEventListener("blur", resetAll);

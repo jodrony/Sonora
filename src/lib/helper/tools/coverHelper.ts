@@ -88,7 +88,10 @@ export function resolveBlurredCover(
 export async function resolveCoverSrc(path: string | null | undefined, size: CoverSize = 'full'): Promise<string | null> {
     if (!path) return null;
 
-    const resolvedPath = path.replace(/[\/\\]full[\/\\]/, `/${size}/`);
+    const resolvedPath =
+        size === 'full'
+            ? path.replace(/[\/\\](?:1x|2x)[\/\\]/, '/full/')
+            : path.replace(/[\/\\]full[\/\\]/, `/${size}/`);
 
     if (resolvedPath.startsWith("http") || resolvedPath.startsWith("data:") || resolvedPath.startsWith("blob:")) return resolvedPath;
     // Image de l'interface (« pas de CD ») : servie telle quelle, ce n'est pas un fichier du disque.

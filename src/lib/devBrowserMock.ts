@@ -8,10 +8,11 @@ function makeCoverSvg(bgA: string, bgB: string, accent: string, label: string): 
 
 if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window)) {
   const COVERS = {
-    obsidian: makeCoverSvg("#1B2838", "#3A506B", "#C9A779", "FLAC · 24/192"),
-    chamber: makeCoverSvg("#4A2511", "#9A5B25", "#F4D58D", "DSD128"),
-    arctic: makeCoverSvg("#0F3D3E", "#2E6F73", "#A7B7C9", "WAV · 24/96"),
-    champagne: makeCoverSvg("#3D1E26", "#7B3345", "#E8C594", "FLAC · 24/88.2"),
+    obsidian: makeCoverSvg("#264A73", "#8E6342", "#F0CFA0", "FLAC · 24/192"),
+    chamber: makeCoverSvg("#7E3614", "#D98A36", "#FFE39C", "DSD128"),
+    arctic: makeCoverSvg("#125E66", "#3E8FA8", "#C8E0F0", "WAV · 24/96"),
+    champagne: makeCoverSvg("#6B2440", "#B84C65", "#F5D2A4", "FLAC · 24/88.2"),
+    bairan: makeCoverSvg("#B5936B", "#8E2B2B", "#F5E4C8", "FLAC · 24/48"),
   };
 
   const NOW = "2026-01-15T18:00:00Z";
@@ -35,9 +36,9 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
     description: "Hi-Res FLAC & DSD Reference Library",
     cover: null,
     position: 0,
-    total_tracks: 9,
-    total_albums: 4,
-    total_artists: 4,
+    total_tracks: 10,
+    total_albums: 5,
+    total_artists: 5,
     is_default: true,
     created_at: NOW,
     updated_at: null,
@@ -127,6 +128,27 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
       participation: false,
       max_bits: 24,
       max_sample_rate: 88200,
+      created_at: NOW,
+      updated_at: NOW,
+    },
+    {
+      id: "alb-5",
+      library_id: 1,
+      title: "Bairan",
+      title_normalized: "bairan",
+      album_type: "single",
+      musicbrainz_id: null,
+      artist_id: "art-5",
+      artist: "Banjaare",
+      year: 2025,
+      genre: "Haryanvi",
+      cover_url: COVERS.bairan,
+      total_tracks: 1,
+      total_duration: 214,
+      notes: null,
+      participation: false,
+      max_bits: 24,
+      max_sample_rate: 48000,
       created_at: NOW,
       updated_at: NOW,
     },
@@ -286,7 +308,7 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
       tags: null,
       thumbnail_path: COVERS.arctic,
       last_scanned_at: NOW,
-      play_count: 5,
+      play_count: 0,
       last_played_at: NOW,
       rating: 4,
       favorite: false,
@@ -446,7 +468,7 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
       tags: null,
       thumbnail_path: COVERS.arctic,
       last_scanned_at: NOW,
-      play_count: 4,
+      play_count: 0,
       last_played_at: NOW,
       rating: 4,
       favorite: false,
@@ -487,6 +509,46 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
       thumbnail_path: COVERS.champagne,
       last_scanned_at: NOW,
       play_count: 6,
+      last_played_at: NOW,
+      rating: 5,
+      favorite: true,
+      created_at: NOW,
+      updated_at: NOW,
+    },
+    {
+      id: "trk-10",
+      path: "/music/Banjaare/Bairan/01 - Bairan.flac",
+      filename: "01 - Bairan.flac",
+      extension: "flac",
+      size: 62400000,
+      status: "ok",
+      is_available: true,
+      error_message: null,
+      title: "Bairan",
+      title_normalized: "bairan",
+      artist_id: "art-5",
+      library_artist_id: "art-5",
+      album_id: "alb-5",
+      artist: "Banjaare",
+      album: "Bairan",
+      album_artist: "Banjaare",
+      year: "2025",
+      genre: "Haryanvi",
+      track_number: 1,
+      disc_number: 1,
+      duration: 214,
+      bitrate: 2304,
+      bits_per_sample: 24,
+      sample_rate: 48000,
+      channels: 2,
+      audio_format: "FLAC",
+      mime_type: "audio/flac",
+      file_size: 62400000,
+      extra_tags: null,
+      tags: null,
+      thumbnail_path: COVERS.bairan,
+      last_scanned_at: NOW,
+      play_count: 18,
       last_played_at: NOW,
       rating: 5,
       favorite: true,
@@ -737,6 +799,8 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
       }
       case "get_tracks_by_album":
         return TRACKS.filter((t) => t.album_id === args.libraryAlbumId);
+      case "get_tracks_paginated":
+        return { tracks: TRACKS, total: TRACKS.length };
       case "get_tracks":
       case "get_library_tracks":
       case "get_mix_tracks":
@@ -900,6 +964,17 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
       case "get_lyrics":
       case "refresh_lyrics": {
         const active = TRACKS.find((item) => item.path === args.path) ?? TRACKS[0];
+        if (active.id === "trk-10") {
+          return {
+            track_id: active.id,
+            plain: `हो, मन्नै सांभ-सांभ राखे तेरे झांझराँ के जोड़े\nसारी रात जागे नैना तेरी याद में\nदिल की गली में तेरे नाम की महक\nहर सांस बोले बस तेरी ही कहानी\nरंग में रंगीली दुनिया लागे सूनी-सूनी\nतू जो मुसकाए तो खिल जाए सवेरा`,
+            synced:
+              `[00:00.00] हो, मन्नै सांभ-सांभ राखे तेरे झांझराँ के जोड़े\n[00:09.00] सारी रात जागे नैना तेरी याद में\n[00:18.00] दिल की गली में तेरे नाम की महक\n[00:27.00] हर सांस बोले बस तेरी ही कहानी\n[00:36.00] रंग में रंगीली दुनिया लागे सूनी-सूनी\n[00:45.00] तू जो मुसकाए तो खिल जाए सवेरा`,
+            source: "lrclib",
+            fetched_at: Date.now(),
+            lrclib_id: 99001,
+          };
+        }
         return {
           track_id: active.id,
           plain: `Sodium lamps along the wet avenue\nBrass and felt inside a quiet room\nEvery breath hangs in champagne light\nHold the final chord until midnight fades\nAnalog tape spinning slow and true\nGlass reflections drifting into blue`,
@@ -918,11 +993,32 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
         return typeof args.path === "string" ? args.path : "";
       case "resolve_blurred_cover":
         return null;
+      case "get_library_dirs":
+        return [
+          {
+            id: "dir-1",
+            library_id: 1,
+            path: "/music",
+            name: "music",
+            is_recursive: true,
+            is_active: true,
+            watch_enabled: false,
+            include_patterns: null,
+            exclude_patterns: null,
+            total_files: TRACKS.length,
+            total_size: 980000000,
+            last_scan_at: NOW,
+            scan_status: "completed",
+            scan_error: null,
+            created_at: NOW,
+            updated_at: NOW,
+          },
+        ];
       case "get_servers":
       case "servers_check":
       case "get_launch_commands":
+      case "take_launch_commands":
       case "get_unavailable_dirs":
-      case "get_library_dirs":
       case "get_podcasts":
       case "get_radios":
       case "get_recent_radios":
