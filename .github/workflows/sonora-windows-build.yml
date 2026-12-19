@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - sonora-ui
+      - sonora-v2
   workflow_dispatch:
 
 jobs:
