@@ -145,7 +145,7 @@ function handleClick(e?: MouseEvent) {
         onclick={(e) => { e.stopPropagation(); contextMenu = { x: e.clientX, y: e.clientY }; }}
         ondblclick={(e) => e.stopPropagation()}
         class="p-1 rounded cursor-pointer shrink-0 opacity-0 group-hover:opacity-100
-               text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-all"
+               text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-[color,opacity]"
         aria-label={$t("tracks_view.more")}
     >
         <Icon icon="lucide:more-horizontal" width={14} />

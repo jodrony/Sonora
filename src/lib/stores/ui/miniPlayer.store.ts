@@ -11,6 +11,9 @@ import { writable, get } from "svelte/store";
 import { availableMonitors, currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { detectOS } from "#lib/helper/tools/osDetection";
+import { syncPerfModeFromMini } from "#lib/stores/ui/perfMode.store";
+
+const hasTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export const miniPlayerActive = writable(false);
 /** Micro-lecteur : sous-mode du mini, la pochette seule dans un carré. */
@@ -106,7 +109,7 @@ function untrackMicroPosition(): void {
 }
 
 async function setH(h: number): Promise<void> {
-  if (!tailleMini) return;
+  if (!tailleMini || !hasTauri()) return;
   currentH = h;
   try {
     await applyMiniSize(MINI_W, h);
@@ -117,6 +120,7 @@ async function setH(h: number): Promise<void> {
 
 /** Garde la fenêtre entière dans la zone de travail de l'écran : collée au bord, elle ne déborde plus en grandissant. */
 async function keepOnScreen(width: number, height: number): Promise<void> {
+  if (!hasTauri()) return;
   try {
     const win = getCurrentWindow();
     const monitor = await currentMonitor();
@@ -156,6 +160,11 @@ async function exitFullscreen(win: ReturnType<typeof getCurrentWindow>): Promise
 
 export async function enterMiniPlayer(): Promise<void> {
   if (get(miniPlayerActive) || bascule) return;
+  if (!hasTauri()) {
+    syncPerfModeFromMini(true);
+    miniPlayerActive.set(true);
+    return;
+  }
   bascule = true;
   try {
     // Avant tout changement : la taille et la position du mode normal sont enregistrées telles quelles.
@@ -175,6 +184,7 @@ export async function enterMiniPlayer(): Promise<void> {
     await applyMiniSize(MINI_W, collapsedH);
     await keepOnScreen(MINI_W, collapsedH);
     tailleMini = true;
+    syncPerfModeFromMini(true);
     miniPlayerActive.set(true);
   } catch (e) {
     console.error("[mini-player] enter failed:", e);
@@ -186,6 +196,13 @@ export async function enterMiniPlayer(): Promise<void> {
 
 export async function exitMiniPlayer(): Promise<void> {
   if (!get(miniPlayerActive) || bascule) return;
+  if (!hasTauri()) {
+    cancelAnimationFrame(resizeRaf);
+    microPlayerActive.set(false);
+    miniPlayerActive.set(false);
+    syncPerfModeFromMini(false);
+    return;
+  }
   bascule = true;
   tailleMini = false;
   cancelAnimationFrame(resizeRaf);
@@ -207,6 +224,7 @@ export async function exitMiniPlayer(): Promise<void> {
     await invoke("set_compact_mode", { active: false });
     microPlayerActive.set(false);
     miniPlayerActive.set(false);
+    syncPerfModeFromMini(false);
   } catch (e) {
     console.error("[mini-player] exit failed:", e);
   } finally {
@@ -219,6 +237,7 @@ export async function exitMiniPlayer(): Promise<void> {
  * fermée en mode mini (la taille réduite a alors été gardée pour la prochaine fois).
  */
 export async function ensureNormalSize(): Promise<void> {
+  if (!hasTauri()) return;
   try {
     const win = getCurrentWindow();
     await win.setMinSize(new LogicalSize(NORMAL_MIN_W, NORMAL_MIN_H));
@@ -235,6 +254,10 @@ export async function ensureNormalSize(): Promise<void> {
 /** Garde ou non le mini-lecteur au-dessus des autres fenêtres. */
 export async function toggleMiniPin(): Promise<void> {
   const epingle = !get(miniPinned);
+  if (!hasTauri()) {
+    miniPinned.set(epingle);
+    return;
+  }
   try {
     await getCurrentWindow().setAlwaysOnTop(epingle);
     miniPinned.set(epingle);
@@ -246,6 +269,10 @@ export async function toggleMiniPin(): Promise<void> {
 /** Du mini au micro : la fenêtre devient un carré, le mini ne se remesure plus. */
 export async function enterMicroPlayer(): Promise<void> {
   if (!get(miniPlayerActive) || get(microPlayerActive) || bascule) return;
+  if (!hasTauri()) {
+    microPlayerActive.set(true);
+    return;
+  }
   bascule = true;
   tailleMini = false;
   cancelAnimationFrame(resizeRaf);
@@ -266,6 +293,7 @@ export async function enterMicroPlayer(): Promise<void> {
 export async function resizeMicroPlayer(size: number): Promise<void> {
   if (!get(microPlayerActive)) return;
   microSize = Math.round(Math.max(MICRO_MIN, Math.min(MICRO_MAX, size)));
+  if (!hasTauri()) return;
   try {
     await applyMiniSize(microSize, microSize);
   } catch (e) {
@@ -288,6 +316,10 @@ export function currentMicroSize(): number {
 /** Retour au mini, panneau replié. */
 export async function exitMicroPlayer(): Promise<void> {
   if (!get(microPlayerActive) || bascule) return;
+  if (!hasTauri()) {
+    microPlayerActive.set(false);
+    return;
+  }
   bascule = true;
   untrackMicroPosition();
   try {

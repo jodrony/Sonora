@@ -27,6 +27,7 @@
   {src}
   {alt}
   loading="lazy"
+  decoding="async"
   onload={() => { loaded = true; errored = false; }}
   onerror={() => { errored = true; onfail?.(); }}
   class="{classe} transition-opacity duration-300 {loaded && !errored ? 'opacity-100' : 'opacity-0'}"

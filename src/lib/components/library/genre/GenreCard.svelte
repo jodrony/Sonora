@@ -90,7 +90,7 @@ const rond = "w-10 h-10 rounded-full flex items-center justify-center cursor-poi
         {#if selection.active && !special}
             <SelectionCheck coche={isSelected} surImage class="absolute left-3 top-3 z-3" />
         {:else if !special}
-            <div class="absolute right-3 top-3 z-3 flex gap-1.5 opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 transition-all duration-150">
+            <div class="absolute right-3 top-3 z-3 flex gap-1.5 opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 transition-[opacity,transform] duration-150">
                 <button type="button" class="{rond} bg-black/60 text-white hover:bg-black/80" title={$t("genres_view.more")} aria-label={$t("genres_view.more")}
                         onclick={(e) => withoutNavigating(e, () => (menu = { x: e.clientX, y: e.clientY }))}>
                     <Icon icon="material-symbols:more-horiz" width="20" />

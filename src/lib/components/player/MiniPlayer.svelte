@@ -24,6 +24,7 @@
   import { getLyrics, type Lyrics } from "#lib/services/lyrics/lyrics.service";
   import { parseLrc, findActiveLineIndex, type LrcLine } from "#lib/helper/lyrics/lrcParser";
   import { exitMiniPlayer, enterMicroPlayer, setMiniExpanded, reportCollapsedHeight, miniPinned, toggleMiniPin } from "#lib/stores/ui/miniPlayer.store";
+  import { lastFullMode } from "#lib/stores/ui/perfMode.store";
   import type { QueueTrack } from "#lib/types/db/queue/QueueTrack";
   import { radioPlayer } from "#lib/stores/radio/radioPlayer.store";
   import RadioLogo from "#lib/components/radio/RadioLogo.svelte";
@@ -170,12 +171,20 @@
   // Même règle que la barre de titre. Avant de quitter, la fenêtre (masquée) reprend sa taille
   // normale : c'est celle-là que l'appli retiendra pour le prochain lancement.
   async function fermer() {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
+      await exitMiniPlayer();
+      return;
+    }
     const w = getCurrentWindow();
     if ($settingsStore.minimize_to_tray === "true") return w.hide();
     await w.hide();
     await exitMiniPlayer();
     await w.close();
   }
+
+  const restoreLabel = $derived(
+    $lastFullMode === "low-power" ? "Restore to Low Power" : "Restore to Standard",
+  );
 
   // L'image « sans pochette » de l'appli, plutôt qu'un carré vide.
   const SANS_POCHETTE = "/images/no-cd.png";
@@ -190,7 +199,7 @@
     {#if path && path !== SANS_POCHETTE}
       <CoverImg {path} alt="" size="1x" class="w-full h-full object-cover" />
     {:else}
-      <img src={SANS_POCHETTE} alt="" class="w-full h-full object-cover" />
+      <img src={SANS_POCHETTE} alt="" width="40" height="40" decoding="async" class="w-full h-full object-cover" />
     {/if}
   </span>
 {/snippet}
@@ -214,7 +223,7 @@
       <button type="button" class={tb} title={$t("mini.micro")} aria-label={$t("mini.micro")} onclick={() => enterMicroPlayer()}>
         <Icon icon="ph:picture-in-picture" width="17" />
       </button>
-      <button type="button" class={tb} title={$t("mini.restore")} aria-label={$t("mini.restore")} onclick={() => exitMiniPlayer()}>
+      <button type="button" class={tb} title={restoreLabel} aria-label={restoreLabel} onclick={() => exitMiniPlayer()}>
         <Icon icon="material-symbols-light:open-in-full-rounded" width="17" />
       </button>
       <button type="button" class="{tb} hover:bg-[#c42b1c]! hover:text-white!" title={$t("common.close")} aria-label={$t("common.close")} onclick={fermer}>
@@ -228,7 +237,14 @@
         <RadioLogo path={$radioPlayer.logoPath} favicon={radio.favicon} icone={30} class="lecteur-pochette w-21 h-21 shrink-0 rounded-[10px]" />
       {:else}
       <div class="lecteur-pochette w-21 h-21 shrink-0 rounded-[10px] overflow-hidden">
-        <img src={hasTrack && coverSrc ? coverSrc : SANS_POCHETTE} alt="" class="w-full h-full object-cover" />
+        <img
+          src={hasTrack && coverSrc ? coverSrc : SANS_POCHETTE}
+          alt=""
+          width="84"
+          height="84"
+          decoding="async"
+          class="w-full h-full object-cover"
+        />
       </div>
       {/if}
       <div class="min-w-0 flex-1 flex flex-col gap-0.75">

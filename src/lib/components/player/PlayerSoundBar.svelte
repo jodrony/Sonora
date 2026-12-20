@@ -15,7 +15,8 @@
   import Badge from "#lib/components/ui/text/Badge.svelte";
   import { t } from "#lib/i18n";
   import { playbackPipelineStore } from "#lib/stores/player/playbackPipeline.store";
-  import { volume, loadVolume, applyVolume } from "#lib/stores/player/volume.store";
+  import { volume, loadVolume, applyVolume, flushVolume } from "#lib/stores/player/volume.store";
+  import { volumeWheel } from "#lib/helper/player/smoothVolumeWheel";
   import { networkIcon, networkPlayerStore, type NetworkRenderer } from "#lib/stores/audio/networkPlayer.store";
 
   const surWindows = detectOS() === "windows";
@@ -68,7 +69,7 @@
       previousValue = value;
       value = 0;
     }
-    handleChange();
+    applyVolume(value, { immediate: true });
   }
 
   async function selectDevice(device: AudioDeviceInfo) {
@@ -244,51 +245,62 @@
   {/if}
 </div>
 
-<button
-  type="button"
-  disabled={dopActive}
-  class="{bouton} disabled:cursor-not-allowed disabled:opacity-40
-         {isMuted ? 'text-red-500/85 dark:text-red-400/85 hover:bg-(--lc-survol)' : 'text-(--lc-ic) hover:text-(--lc-ic-fort) hover:bg-(--lc-survol)'}"
-  title={dopActive ? $t("player.volume_dop_locked") : isMuted ? $t("player.unmute") : $t("player.mute")}
-  aria-label={isMuted ? $t("player.unmute") : $t("player.mute")}
-  onclick={toggleMute}
->
-  <Icon
-    icon={isMuted ? "material-symbols-light:no-sound-outline-rounded" : value < 50 ? "material-symbols-light:volume-down-outline-rounded" : "material-symbols-light:volume-up-outline-rounded"}
-    width="28"
-  />
-</button>
-
-<!-- Volume : rail épais, couleur du morceau ; la pastille reste dans le rail, même à 0. -->
 <div
-  class="group/vol relative w-30 max-[1250px]:w-22 h-5 ml-1.5 shrink-0 flex items-center max-md:hidden {dopActive ? 'opacity-40' : ''}"
-  title={dopActive ? $t("player.volume_dop_locked") : `${value} %`}
+  class="inline-flex items-center shrink-0"
+  use:volumeWheel={{
+    getValue: () => value,
+    isDisabled: () => dopActive,
+    onUpdate: (v) => { value = v; },
+  }}
 >
-  <div class="relative w-full h-1.25 group-hover/vol:h-1.5 rounded-full bg-(--lc-rail) transition-[height] duration-150">
-    <div
-      class="absolute inset-y-0 left-0 rounded-full {dopActive ? 'bg-(--lc-mu2)' : isMuted ? 'bg-red-500/60' : 'bg-(--lc-acc)'}"
-      style:width={dopActive ? "100%" : `calc((100% - 12px) * ${value / 100} + 6px)`}
-    ></div>
-    {#if !dopActive}
+  <button
+    type="button"
+    disabled={dopActive}
+    class="{bouton} disabled:cursor-not-allowed disabled:opacity-40
+           {isMuted ? 'text-red-500/85 dark:text-red-400/85 hover:bg-(--lc-survol)' : 'text-(--lc-ic) hover:text-(--lc-ic-fort) hover:bg-(--lc-survol)'}"
+    title={dopActive ? $t("player.volume_dop_locked") : isMuted ? $t("player.unmute") : $t("player.mute")}
+    aria-label={isMuted ? $t("player.unmute") : $t("player.mute")}
+    onclick={toggleMute}
+  >
+    <Icon
+      icon={isMuted ? "material-symbols-light:no-sound-outline-rounded" : value < 50 ? "material-symbols-light:volume-down-outline-rounded" : "material-symbols-light:volume-up-outline-rounded"}
+      width="28"
+    />
+  </button>
+
+  <!-- Volume : rail épais, couleur du morceau ; la pastille reste dans le rail, même à 0. -->
+  <div
+    class="group/vol relative w-30 max-[1250px]:w-22 h-5 ml-1.5 shrink-0 flex items-center max-md:hidden {dopActive ? 'opacity-40' : ''}"
+    title={dopActive ? $t("player.volume_dop_locked") : `${Math.round(value)} %`}
+  >
+    <div class="relative w-full h-1.25 group-hover/vol:h-1.5 rounded-full bg-(--lc-rail) transition-[height] duration-150">
       <div
-        class="absolute top-1/2 w-3 h-3 -mt-1.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.45)] pointer-events-none
-               transition-transform group-hover/vol:scale-115"
-        style:left="calc((100% - 12px) * {value / 100})"
+        class="absolute inset-y-0 left-0 rounded-full {dopActive ? 'bg-(--lc-mu2)' : isMuted ? 'bg-red-500/60' : 'bg-(--lc-acc)'}"
+        style:width={dopActive ? "100%" : `calc((100% - 12px) * ${value / 100} + 6px)`}
       ></div>
+      {#if !dopActive}
+        <div
+          class="absolute top-1/2 w-3 h-3 -mt-1.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.45)] pointer-events-none
+                 transition-transform group-hover/vol:scale-115"
+          style:left="calc((100% - 12px) * {value / 100})"
+        ></div>
+      {/if}
+    </div>
+    {#if !dopActive}
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="0.1"
+        bind:value
+        oninput={handleChange}
+        onchange={() => flushVolume()}
+        onpointerup={() => flushVolume()}
+        class="absolute inset-0 w-full h-full cursor-pointer opacity-0"
+        aria-label={$t("common.volume")}
+      />
     {/if}
   </div>
-  {#if !dopActive}
-    <input
-      type="range"
-      min="0"
-      max="100"
-      step="1"
-      bind:value
-      oninput={handleChange}
-      class="absolute inset-0 w-full h-full cursor-pointer opacity-0"
-      aria-label={$t("common.volume")}
-    />
-  {/if}
 </div>
 
 {#if modalDevice}

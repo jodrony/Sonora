@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { t } from "#lib/i18n";
 import { player } from "#lib/stores/player/player.store";
 import { toasts } from "#lib/stores/ui/toast.store";
+import { isDocumentHidden } from "#lib/stores/ui/visibility.store";
 import { radioStore, toResult } from "#lib/stores/radio/radio.store";
 import { profilSelector } from "#lib/stores/profil/profil.store";
 import type { RadioResult } from "#lib/types/ui/radio/Radio";
@@ -29,21 +30,56 @@ type LiveStatus = { title: string | null; bitrate: number; behind_secs: number; 
 
 // Relu chaque seconde : titre, retard (le moteur voit toutes les pauses : bouton, clavier, touches média).
 let poll: ReturnType<typeof setInterval> | null = null;
-function startPolling() {
-  stopPolling();
-  poll = setInterval(async () => {
-    const s = await invoke<LiveStatus | null>("radio_status").catch(() => null);
-    if (!s) return;
-    state.update((x) => {
-      if (!x.station) return x;
-      const status = x.status === "playing" || x.status === "paused" ? (s.paused ? "paused" : "playing") : x.status;
-      return { ...x, status, title: s.title ?? x.title, behindSecs: s.behind_secs, bitrate: s.bitrate || x.bitrate };
-    });
-  }, 1000);
+let visibilityUnsub: (() => void) | null = null;
+
+async function pollOnce() {
+  if (!get(state).station) return;
+  const s = await invoke<LiveStatus | null>("radio_status").catch(() => null);
+  if (!s) return;
+  state.update((x) => {
+    if (!x.station) return x;
+    const status = x.status === "playing" || x.status === "paused" ? (s.paused ? "paused" : "playing") : x.status;
+    return { ...x, status, title: s.title ?? x.title, behindSecs: s.behind_secs, bitrate: s.bitrate || x.bitrate };
+  });
 }
-function stopPolling() {
+
+function clearPollInterval() {
   if (poll) clearInterval(poll);
   poll = null;
+}
+
+function startPollInterval() {
+  clearPollInterval();
+  poll = setInterval(() => {
+    if (get(isDocumentHidden)) return;
+    void pollOnce();
+  }, 1000);
+}
+
+function startPolling() {
+  stopPolling();
+  let wasHidden = get(isDocumentHidden);
+  if (!wasHidden) startPollInterval();
+  visibilityUnsub = isDocumentHidden.subscribe((hidden) => {
+    if (hidden === wasHidden) return;
+    wasHidden = hidden;
+    if (hidden) {
+      clearPollInterval();
+      return;
+    }
+    if (get(state).station) {
+      void pollOnce();
+      startPollInterval();
+    }
+  });
+}
+
+function stopPolling() {
+  if (visibilityUnsub) {
+    visibilityUnsub();
+    visibilityUnsub = null;
+  }
+  clearPollInterval();
 }
 
 // Une demande de lecture plus récente l'emporte sur celle en cours de connexion.

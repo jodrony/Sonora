@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "SONORA",
+  "productName": "Sonora",
   "mainBinaryName": "SONORA",
   "version": "0.4.4",
   "identifier": "com.larevuegeek.rustmusic",
@@ -30,7 +30,7 @@
       "digestAlgorithm": "sha256",
       "timestampUrl": ""
     },
-    "longDescription": "SONORA is a free, open-source desktop music player built for audiophiles. It plays FLAC, ALAC, WAV, AIFF, MP3 and DSD (DSF/DFF) files with bit-perfect exclusive output, native DSD over DoP, gapless playback and ReplayGain. It manages large libraries with a fast tag workshop (MusicBrainz and Deezer lookups), synced lyrics and a built-in DLNA server, plays to UPnP/DLNA and AirPlay devices, and can act as a remote for Onkyo, Pioneer, Denon, Marantz and Yamaha amplifiers.",
+    "longDescription": "Sonora is a free, open-source desktop music player built for audiophiles. It plays FLAC, ALAC, WAV, AIFF, MP3 and DSD (DSF/DFF) files with bit-perfect exclusive output, native DSD over DoP, gapless playback and ReplayGain. It manages large libraries with a fast tag workshop (MusicBrainz and Deezer lookups), synced lyrics and a built-in DLNA server, plays to UPnP/DLNA and AirPlay devices, and can act as a remote for Onkyo, Pioneer, Denon, Marantz and Yamaha amplifiers.",
     "macOS": {
       "entitlements": null,
       "exceptionDomain": "",
@@ -61,7 +61,7 @@
         "fullscreen": false,
         "height": 900,
         "resizable": true,
-        "title": "SONORA",
+        "title": "Sonora",
         "width": 1280,
         "decorations": false,
         "backgroundColor": "#0B0C0E"

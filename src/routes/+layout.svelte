@@ -62,6 +62,8 @@ import { miniPlayerActive, microPlayerActive, ensureNormalSize, toggleMiniPlayer
 import { resolveShortcuts, eventToBinding, findAction, type ShortcutAction } from "#lib/config/shortcuts";
 import { applyAccent } from "#lib/helper/theme/accent";
 import SleepTimerButton from "#lib/components/player/SleepTimerButton.svelte";
+import PerfModeSwitch from "#lib/components/ui/PerfModeSwitch.svelte";
+import { perfMode } from "#lib/stores/ui/perfMode.store";
 import WhatsNewButton from "#lib/components/whatsnew/WhatsNewButton.svelte";
 import { showWhatsNewIfDue } from "#lib/actions/whatsNew/WhatsNewAction";
 import { radioPlayer } from "#lib/stores/radio/radioPlayer.store";
@@ -117,7 +119,9 @@ onMount(preventShiftSelection);
 onMount(preventNativeContextMenu);
 
 // Reflet spéculaire, bordure réactive, attraction magnétique et tilt pochette (0% GPU au repos).
-onMount(() => {
+// Uniquement monté en mode Standard : en Low Power, listeners et calque spotlight sont retirés.
+$effect(() => {
+  if ($perfMode !== "standard") return;
   try {
     return initPointerEffects();
   } catch (e) {
@@ -298,9 +302,11 @@ function handleKeydown(e: KeyboardEvent) {
   {#if $microPlayerActive}<MicroPlayer />{:else}<MiniPlayer />{/if}
 {:else}
 <main class="w-screen h-screen flex flex-col bg-(--c-fond) dark:bg-zinc-950 text-gray-900 dark:text-gray-100 overflow-hidden relative">
-  <div class="sonora-canvas-spotlight pointer-events-none" aria-hidden="true">
-    <div class="sonora-canvas-dots-glow pointer-events-none"></div>
-  </div>
+  {#if $perfMode === "standard"}
+    <div class="sonora-canvas-spotlight pointer-events-none" aria-hidden="true">
+      <div class="sonora-canvas-dots-glow pointer-events-none"></div>
+    </div>
+  {/if}
   <!-- Barre unique : la barre de titre porte la navigation, la recherche et les
        actions. Les pages plein écran (réglages) n'en gardent que la marque. -->
   <Titlebar avecSidebar={!isFullPageRoute}>
@@ -376,6 +382,7 @@ function handleKeydown(e: KeyboardEvent) {
           <SleepTimerButton />
         {/if}
         {#if showWhatsNew}<WhatsNewButton />{/if}
+        <PerfModeSwitch />
         {#if showThemeToggle}<SwitchTheme />{/if}
         <ProfilSelectorInput />
       </div>

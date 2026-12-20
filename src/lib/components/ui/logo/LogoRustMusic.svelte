@@ -18,8 +18,8 @@
       e.stopPropagation();
       onWordmarkClick(e);
     }}
-    title="SONORA — Home"
-    aria-label="SONORA Home"
+    title="Sonora — Home"
+    aria-label="Sonora Home"
   >
     <img
       src="/sonora-logo.png"
@@ -29,15 +29,15 @@
       class="sonora-logo-emblem w-[26px] h-[26px] rounded-full shrink-0 object-cover"
       draggable="false"
     />
-    <span class="font-display text-[16.5px] font-semibold tracking-[0.14em] leading-none">
-      <span class="text-[#14161A] dark:text-[#F1F0EC]">SON</span><span class="text-[#9C7847] dark:text-[#C9A779]">ORA</span>
+    <span class="font-display text-[17.5px] font-semibold tracking-[0.04em] leading-none">
+      <span class="text-[#14161A] dark:text-[#F1F0EC]">Son</span><span class="text-[#9C7847] dark:text-[#C9A779]">ora</span>
     </span>
   </button>
 
   <button
     type="button"
-    aria-label="About SONORA"
-    title="About SONORA"
+    aria-label="About Sonora"
+    title="About Sonora"
     class="sonora-beta-btn inline-flex items-center justify-center px-1.5 py-[3px] rounded-[5px] text-[9px] font-semibold tracking-[0.06em] uppercase leading-none cursor-pointer
            bg-[#14161A] text-[#F1F0EC] dark:bg-[#C9A779] dark:text-[#121418]"
     onclick={(e) => {

@@ -1477,6 +1477,8 @@ html, body {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  contain: strict;
+  transform: translateZ(0);
   background: radial-gradient(
     320px circle at var(--global-mx, 50%) var(--global-my, 50%),
     rgba(201, 167, 121, 0.14),
@@ -1510,6 +1512,73 @@ html, body {
   .dark .sonora-canvas-spotlight {
     transition: none;
   }
+}
+
+/* Zero-visual-loss scroll optimization: pause hover churn while wheel-scrolling */
+html.is-scrolling :is(
+  .card-album,
+  .card-artist,
+  .row-track,
+  .row-track-detail,
+  .row-track-compact,
+  .row-album-track,
+  .ligne-morceau,
+  .sonora-queue-row
+) {
+  pointer-events: none !important;
+}
+
+/* Skip off-screen uniform list row layout/paint */
+.row-track-compact {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44px;
+}
+
+/* Slim Champagne-filled volume slider inside Now Playing */
+.sonora-np-volume {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--acc-500, #C9A779) 0%,
+    var(--acc-500, #C9A779) var(--vol-pct, 80%),
+    rgba(255, 255, 255, 0.16) var(--vol-pct, 80%),
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  outline: none;
+}
+
+:root:not(.dark) .sonora-np-volume {
+  background: linear-gradient(
+    to right,
+    var(--acc-600, #9C7847) 0%,
+    var(--acc-600, #9C7847) var(--vol-pct, 80%),
+    rgba(15, 23, 42, 0.16) var(--vol-pct, 80%),
+    rgba(15, 23, 42, 0.16) 100%
+  );
+}
+
+.sonora-np-volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: #F1F0EC;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 90ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root:not(.dark) .sonora-np-volume::-webkit-slider-thumb {
+  background: #14161A;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.sonora-np-volume:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2293,6 +2362,8 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 /* Static blurred album cover ambient backdrop (zero idle animation loop) */
 .sonora-immersive-backdrop {
   z-index: 0;
+  contain: strict;
+  transform: translateZ(0);
 }
 
 .sonora-immersive-backdrop-img {
@@ -2475,6 +2546,8 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
 
 /* Unblurred Up Next track rows (calm hover, zero bouncing/scaling) */
 .sonora-queue-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
   transition:
     background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -2954,4 +3027,302 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
     transform: none;
     transition: none;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SONORA Performance Mode Switcher (Titlebar compact popover)
+   ═══════════════════════════════════════════════════════════════════════ */
+.sonora-perf-trigger,
+.sonora-perf-option {
+  transition:
+    background-color 90ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 90ms cubic-bezier(0.2, 0, 0, 1),
+    color 90ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sonora-perf-popover {
+  background-color: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+.dark .sonora-perf-popover {
+  background-color: rgba(14, 15, 19, 0.94);
+  border-color: rgba(241, 240, 236, 0.12);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-perf-mode="low-power"]) .sonora-perf-popover {
+    animation: sonora-needle-in 120ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SONORA Phase 2 — Low Power Mode (strictly scoped, zero Standard impact)
+   ═══════════════════════════════════════════════════════════════════════ */
+:root[data-perf-mode="low-power"] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Solid opaque canvas & surfaces (Dark Mode) — prevents bleed-through */
+:root[data-perf-mode="low-power"].dark main.w-screen.h-screen,
+:root[data-perf-mode="low-power"].dark .sonora-immersive {
+  background-color: #0B0C0E !important;
+  background-image: none !important;
+}
+
+:root[data-perf-mode="low-power"].dark [role="toolbar"],
+:root[data-perf-mode="low-power"][data-now-playing="true"].dark [role="toolbar"] {
+  background-color: #0B0C0E !important;
+  background-image: none !important;
+  border-bottom-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: none !important;
+}
+
+:root[data-perf-mode="low-power"].dark aside.sidebar {
+  background-color: #121418 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+
+:root[data-perf-mode="low-power"].dark :is(.lecteur:not(.fixed), .mini-lecteur) {
+  background-color: #14161A !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: none !important;
+}
+
+:root[data-perf-mode="low-power"].dark :is(
+  .sonora-glass,
+  .sonora-glass-subtle,
+  .sonora-glass-elevated,
+  .sonora-immersive-panel,
+  .sonora-immersive-chip,
+  .sonora-immersive-icon-btn,
+  .sonora-mode-switcher,
+  .sonora-about-popover,
+  .sonora-perf-popover,
+  .lecteur div[class*="bg-(--lc-menu)"],
+  aside.fixed.right-0.top-0[class*="bg-[#0c0c0e]"],
+  [role="menu"],
+  [role="listbox"],
+  [role="dialog"]:not(.w-88):not(.w-76),
+  .fixed.z-\[9999\] > div.rounded-xl,
+  .absolute.top-11.right-0.z-50
+) {
+  background-color: #17191D !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Solid opaque canvas & surfaces (Light Mode) — prevents bleed-through */
+:root[data-perf-mode="low-power"]:not(.dark) main.w-screen.h-screen {
+  background-color: var(--c-fond, #f6f4ef) !important;
+  background-image: none !important;
+}
+
+:root[data-perf-mode="low-power"]:not(.dark) .sonora-immersive {
+  background-color: var(--np-stage-bg, #F3F4F6) !important;
+  background-image: none !important;
+}
+
+:root[data-perf-mode="low-power"]:not(.dark) [role="toolbar"],
+:root[data-perf-mode="low-power"][data-now-playing="true"]:not(.dark) [role="toolbar"] {
+  background-color: var(--c-barre, #efece5) !important;
+  background-image: none !important;
+  border-bottom-color: var(--c-bord, #e2ddd3) !important;
+  box-shadow: none !important;
+}
+
+:root[data-perf-mode="low-power"]:not(.dark) aside.sidebar {
+  background-color: var(--sb-bg, #efece5) !important;
+  background-image: none !important;
+  border-color: var(--c-bord, #e2ddd3) !important;
+  box-shadow: none !important;
+}
+
+:root[data-perf-mode="low-power"]:not(.dark) :is(.lecteur:not(.fixed), .mini-lecteur) {
+  background-color: #f8f6f1 !important;
+  background-image: none !important;
+  border-color: var(--c-bord, #e2ddd3) !important;
+  box-shadow: 0 1px 0 var(--c-bord, #e2ddd3) !important;
+}
+
+:root[data-perf-mode="low-power"]:not(.dark) :is(
+  .sonora-glass,
+  .sonora-glass-subtle,
+  .sonora-glass-elevated,
+  .sonora-immersive-panel,
+  .sonora-immersive-chip,
+  .sonora-immersive-icon-btn,
+  .sonora-mode-switcher,
+  .sonora-about-popover,
+  .sonora-perf-popover,
+  .lecteur div[class*="bg-(--lc-menu)"],
+  [role="menu"],
+  [role="listbox"],
+  [role="dialog"]:not(.w-88):not(.w-76),
+  .fixed.z-\[9999\] > div.rounded-xl,
+  .absolute.top-11.right-0.z-50
+) {
+  background-color: var(--lc-menu, #ffffff) !important;
+  background-image: none !important;
+  border-color: var(--c-bord, #e2ddd3) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Kill decorative glow/sheen pseudo-elements, specular layers & edge masks */
+:root[data-perf-mode="low-power"] :is(
+  .lecteur:not(.fixed),
+  .mini-lecteur,
+  .sonora-glass,
+  .sonora-glass-subtle,
+  .sonora-glass-elevated,
+  .sonora-immersive-panel,
+  .sonora-mode-switcher,
+  .hero-reprise,
+  .recent-vedette,
+  aside.sidebar nav button.sb-nav-item,
+  aside.sidebar .group > button,
+  .card-album,
+  .card-artist,
+  .sonora-queue-row,
+  .sonora-playing-now-card,
+  .sonora-immersive-icon-btn,
+  .sonora-immersive-play,
+  .lecteur-lecture,
+  .biblio-maquette button.bg-\(--rg-g\)
+)::before,
+:root[data-perf-mode="low-power"] :is(
+  .lecteur:not(.fixed),
+  .mini-lecteur,
+  .sonora-glass,
+  .sonora-glass-subtle,
+  .sonora-glass-elevated,
+  .sonora-immersive-panel,
+  .sonora-mode-switcher,
+  .hero-reprise,
+  .recent-vedette,
+  aside.sidebar nav button.sb-nav-item,
+  aside.sidebar .group > button,
+  .card-album,
+  .card-artist,
+  .sonora-queue-row,
+  .sonora-playing-now-card,
+  .sonora-immersive-icon-btn,
+  .sonora-immersive-play,
+  .lecteur-lecture,
+  .biblio-maquette button.bg-\(--rg-g\)
+)::after,
+:root[data-perf-mode="low-power"] .sonora-art-specular,
+:root[data-perf-mode="low-power"] .sonora-art-halo,
+:root[data-perf-mode="low-power"] .sonora-canvas-spotlight,
+:root[data-perf-mode="low-power"] .sonora-canvas-dots-glow {
+  display: none !important;
+}
+
+:root[data-perf-mode="low-power"] :is(.sonora-lyrics-scroll, .sonora-queue-scroll) {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Strip lyric text-shadow glows & keep settled text sharp */
+:root[data-perf-mode="low-power"] :is(
+  .lyric-line,
+  .lyric-active,
+  .lyric-line[data-dist="0"],
+  .lyric-word,
+  .lyric-word-active,
+  .sonora-immersive-title,
+  .sonora-glass
+) {
+  text-shadow: none !important;
+}
+
+/* Keep active tab indicators snapped to the selected tab (do NOT override translateX) */
+:root[data-perf-mode="low-power"] :is(
+  .sonora-mode-indicator,
+  .sonora-tab-indicator
+) {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* Disable decorative transitions, box-shadow churn & magnetic/tilt transforms */
+:root[data-perf-mode="low-power"] :is(
+  .sonora-workspace-stage,
+  .sonora-immersive,
+  .sonora-stage-art,
+  .sonora-stage-meta,
+  .sonora-stage-panel,
+  .sonora-tab-content,
+  .lecteur-lecture,
+  .sonora-immersive-play,
+  .sonora-immersive-icon-btn,
+  .sonora-mode-switcher,
+  .card-album,
+  .card-artist,
+  .sonora-hero-cover,
+  .sonora-immersive-open .sonora-stage-art.sonora-art-tilt,
+  .lyric-line,
+  .lyric-word
+) {
+  transform: none !important;
+  transition-property: background-color, border-color, color, opacity !important;
+  transition-duration: 90ms !important;
+  animation: none !important;
+}
+
+:root[data-perf-mode="low-power"] .sonora-workspace-stage.sonora-workspace-receded {
+  transform: none !important;
+}
+
+:root[data-perf-mode="low-power"] :is(.sonora-stage-art, .sonora-stage-meta, .sonora-stage-panel) {
+  box-shadow: none;
+}
+
+/* Keep crisp keyboard focus indicators intact */
+:root[data-perf-mode="low-power"] :focus-visible {
+  outline: 2px solid var(--acc-500, #C9A779);
+  outline-offset: 1px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SONORA Phase 3 — Mini Player Mode (minimal scoped polish)
+   ═══════════════════════════════════════════════════════════════════════ */
+:root[data-perf-mode="mini"] .mini-lecteur {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-image: none !important;
+}
+
+:root[data-perf-mode="mini"].dark .mini-lecteur {
+  background-color: #14161A !important;
+  color: #F1F0EC;
+}
+
+:root[data-perf-mode="mini"]:not(.dark) .mini-lecteur {
+  background-color: #f8f6f1 !important;
+  color: #14161A;
+}
+
+:root[data-perf-mode="mini"] .mini-lecteur :is(button, [role="tab"]) {
+  transition-property: background-color, border-color, color;
+  transition-duration: 90ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-perf-mode="mini"] .mini-lecteur :is(p, .tabular-nums) {
+  transform: none;
+}
+
+:root[data-perf-mode="mini"] .mini-lecteur::before,
+:root[data-perf-mode="mini"] .mini-lecteur::after {
+  display: none !important;
 }

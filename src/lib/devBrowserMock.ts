@@ -986,9 +986,9 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
         };
       }
       case "dlna_status":
-        return { running: false, friendly_name: "SONORA", port: 8200, url: null };
+        return { running: false, friendly_name: "Sonora", port: 8200, url: null };
       case "dlna_get_settings":
-        return { enabled: false, friendly_name: "SONORA", port: 8200, uuid: "mock-uuid" };
+        return { enabled: false, friendly_name: "Sonora", port: 8200, uuid: "mock-uuid" };
       case "resolve_cover_thumbnail":
         return typeof args.path === "string" ? args.path : "";
       case "resolve_blurred_cover":
@@ -1053,5 +1053,5 @@ if (import.meta.env.DEV && typeof window !== "undefined" && !("__TAURI_INTERNALS
     },
   };
 
-  console.info("[SONORA devBrowserMock] Active at localhost — mocking Tauri IPC for browser preview.");
+  console.info("[Sonora devBrowserMock] Active at localhost — mocking Tauri IPC for browser preview.");
 }

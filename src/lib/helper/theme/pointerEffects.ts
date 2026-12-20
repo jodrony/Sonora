@@ -1,3 +1,5 @@
+import { isDocumentHidden } from "#lib/stores/ui/visibility.store";
+
 const GLOW_SELECTOR = [
   ".lecteur:not(.fixed)",
   ".mini-lecteur",
@@ -87,6 +89,9 @@ export function initPointerEffects(): () => void {
   const isMotionDisabled = () => mq.matches || isSpotlightDisabled();
 
   let rafId = 0;
+  let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+  let isScrolling = false;
+  let attached = false;
   let lastX = 0;
   let lastY = 0;
   let lastTarget: EventTarget | null = null;
@@ -197,8 +202,29 @@ export function initPointerEffects(): () => void {
     activeTilt = tiltEl;
   };
 
+  const onScroll = () => {
+    if (!isScrolling) {
+      isScrolling = true;
+      root.classList.add("is-scrolling");
+      resetMotion();
+    }
+    if (scrollTimer) clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      isScrolling = false;
+      root.classList.remove("is-scrolling");
+      scrollTimer = null;
+    }, 110);
+  };
+
   const onPointerMove = (e: PointerEvent) => {
     if (e.pointerType === "touch" || isSpotlightDisabled()) return;
+    if (isScrolling) {
+      // Keep zero-motion spotlight tracking while skipping row hover/tilt churn during scroll
+      lastX = e.clientX;
+      lastY = e.clientY;
+      setGlobalVars(lastX, lastY);
+      return;
+    }
     lastX = e.clientX;
     lastY = e.clientY;
     lastTarget = e.target;
@@ -214,18 +240,46 @@ export function initPointerEffects(): () => void {
     else if (isMotionDisabled()) resetMotion();
   };
 
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
-  document.addEventListener("pointerleave", resetAll, { passive: true });
-  document.addEventListener("pointerout", onPointerOut, { passive: true });
-  window.addEventListener("blur", resetAll, { passive: true });
-  mq.addEventListener("change", onMediaChange);
+  const clearScrollState = () => {
+    if (scrollTimer) {
+      clearTimeout(scrollTimer);
+      scrollTimer = null;
+    }
+    isScrolling = false;
+    root.classList.remove("is-scrolling");
+  };
 
-  return () => {
+  const attachListeners = () => {
+    if (attached) return;
+    attached = true;
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    document.addEventListener("pointerleave", resetAll, { passive: true });
+    document.addEventListener("pointerout", onPointerOut, { passive: true });
+    window.addEventListener("blur", resetAll, { passive: true });
+  };
+
+  const detachListeners = () => {
+    clearScrollState();
     resetAll();
+    if (!attached) return;
+    attached = false;
     window.removeEventListener("pointermove", onPointerMove);
+    document.removeEventListener("scroll", onScroll, { capture: true });
     document.removeEventListener("pointerleave", resetAll);
     document.removeEventListener("pointerout", onPointerOut);
     window.removeEventListener("blur", resetAll);
+  };
+
+  mq.addEventListener("change", onMediaChange);
+  const unsubVisibility = isDocumentHidden.subscribe((hidden) => {
+    if (hidden) detachListeners();
+    else attachListeners();
+  });
+
+  return () => {
+    unsubVisibility();
+    detachListeners();
     mq.removeEventListener("change", onMediaChange);
   };
 }

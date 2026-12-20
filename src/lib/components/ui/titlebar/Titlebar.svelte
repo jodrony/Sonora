@@ -113,7 +113,7 @@
       logoClicks = 0;
       toasts.push({
         type: "success",
-        title: "SONORA V2 — Crafted by @jodrony",
+        title: "Sonora v2 — Crafted by @jodrony",
         duration: 3200,
       });
       return;
@@ -220,10 +220,10 @@
         use:portal
         bind:this={aboutEl}
         role="dialog"
-        aria-label="About SONORA"
+        aria-label="About Sonora"
         class="sonora-about-popover fixed top-[58px] left-5 z-[9998] w-[264px] rounded-[14px] p-3.5 select-none"
       >
-        <!-- Top row: emblem + SONORA + v2 tag + close -->
+        <!-- Top row: emblem + Sonora + v2 tag + close -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <img
@@ -234,8 +234,8 @@
               class="w-5 h-5 rounded-full shrink-0 object-cover"
               draggable="false"
             />
-            <span class="font-display text-[13.5px] font-semibold tracking-[0.12em] text-[#14161A] dark:text-[#F1F0EC]">
-              SONORA
+            <span class="font-display text-[14.5px] font-semibold tracking-[0.04em] text-[#14161A] dark:text-[#F1F0EC]">
+              Sonora
             </span>
             <span class="px-1.5 py-[1px] rounded text-[10px] font-medium tabular-nums bg-black/6 text-[#5C6370] dark:bg-white/8 dark:text-[#C9A779] border border-black/8 dark:border-white/10">
               v2

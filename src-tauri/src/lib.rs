@@ -560,7 +560,7 @@ pub async fn run() {
             // avec un menu "Afficher" et "Quitter"
             // Clic gauche sur l'icône = afficher la fenêtre
 
-            let show_item = MenuItemBuilder::with_id("show", "Show SONORA")
+            let show_item = MenuItemBuilder::with_id("show", "Show Sonora")
                 .build(app)?;
             let quit_item = MenuItemBuilder::with_id("quit", "Quit")
                 .build(app)?;
@@ -579,7 +579,7 @@ pub async fn run() {
             };
             let _tray = tray
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("SONORA")
+                .tooltip("Sonora")
                 .menu(&tray_menu)
                 .on_menu_event(|app: &tauri::AppHandle, event: tauri::menu::MenuEvent| {
                     match event.id().as_ref() {

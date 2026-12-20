@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { t } from "#lib/i18n";
 import { toasts } from "#lib/stores/ui/toast.store";
+import { isDocumentHidden } from "#lib/stores/ui/visibility.store";
 import { profilSelector } from "#lib/stores/profil/profil.store";
 import { libraryStore } from "#lib/stores/library/library.store";
 import { queueState } from "#lib/stores/queue/queueState.store";
@@ -74,7 +75,10 @@ export const serverStore = {
     void load();
     void check();
     offlineStore.init();
-    watching = setInterval(() => void check(), 120_000);
+    watching = setInterval(() => {
+      if (get(isDocumentHidden)) return;
+      void check();
+    }, 120_000);
   },
 
   /** Morceau d'un serveur injoignable ou désactivé, sauf gardé hors ligne : la lecture le saute. */

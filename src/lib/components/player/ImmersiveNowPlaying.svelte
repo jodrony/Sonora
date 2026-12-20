@@ -1,6 +1,8 @@
 <script lang="ts">
 import Icon from "@iconify/svelte";
 import { player } from "#lib/stores/player/player.store";
+import { listenedHistory, type ListenedEntry } from "#lib/stores/player/listenedHistory.store";
+import { handlePlayTrack } from "#lib/actions/player/PlayerAction";
 import { queueState, orderMode } from "#lib/stores/queue/queueState.store";
 import { toasts } from "#lib/stores/ui/toast.store";
 import {
@@ -37,10 +39,12 @@ import { CHAINE } from "#lib/helper/audio/audioChain";
 import { detectOS } from "#lib/helper/tools/osDetection";
 import { settingsStore } from "#lib/stores/settings/settings.store";
 import { networkPlayerStore } from "#lib/stores/audio/networkPlayer.store";
-import { volume } from "#lib/stores/player/volume.store";
+import { volume, applyVolume, flushVolume } from "#lib/stores/player/volume.store";
+import { volumeWheel } from "#lib/helper/player/smoothVolumeWheel";
 import { liked } from "#lib/stores/playlist/like.store";
 import { chapters } from "#lib/stores/podcast/chapters.store";
 import { t, currentLocale } from "#lib/i18n";
+import { perfMode } from "#lib/stores/ui/perfMode.store";
 import BlurredCover from "#lib/components/ui/image/BlurredCover.svelte";
 import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
 import PlayerProgressBar from "#lib/components/player/PlayerProgressBar.svelte";
@@ -66,6 +70,10 @@ $effect(() => {
     clearTimeout(closeTimer);
     panelRendered = true;
     cancelAnimationFrame(rafId);
+    if ($perfMode === "low-power") {
+      openTransition = true;
+      return;
+    }
     rafId = requestAnimationFrame(() => {
       rafId = requestAnimationFrame(() => {
         openTransition = true;
@@ -73,6 +81,12 @@ $effect(() => {
     });
   } else {
     openTransition = false;
+    clearTimeout(closeTimer);
+    cancelAnimationFrame(rafId);
+    if ($perfMode === "low-power") {
+      panelRendered = false;
+      return;
+    }
     closeTimer = setTimeout(() => {
       panelRendered = false;
     }, 290);
@@ -108,14 +122,22 @@ const upcomingTracks = $derived(
       })),
 );
 
-const previousTracks = $derived(
-  currentIndex > 0
-    ? queueTrackList.slice(0, currentIndex).map((track, realIndex) => ({
-        track,
-        realIndex,
-      }))
-    : [],
-);
+// Listened-only history (excludes early-skipped tracks without altering queueState / |< button)
+const previousTracks = $derived($listenedHistory);
+
+function handlePlayHistoryEntry(entry: ListenedEntry) {
+  const idx = queueTrackList.findIndex((t) => t.path === entry.path);
+  if (idx >= 0) {
+    if (idx === currentIndex) {
+      listenedHistory.onReplaySameTrack(entry.path);
+      playerService.playFile(queueTrackList[idx]);
+    } else {
+      queueState.setCurrentIndex(idx);
+    }
+    return;
+  }
+  void handlePlayTrack(entry.path);
+}
 
 // Collapsed-by-default session History toggle inside Queue panel
 let historyExpanded = $state(false);
@@ -193,56 +215,128 @@ $effect(() => {
   };
 });
 
-// ─── Drag-and-drop queue reordering (Up Next) ───
+// ─── Pointer-event queue reordering (smooth & reliable in WebView2) ───
+let queueScrollEl = $state<HTMLDivElement | null>(null);
 let dragFromRealIndex = $state<number | null>(null);
 let dropTarget = $state<{ realIndex: number; pos: "above" | "below" } | null>(null);
+let dragAutoScrollRaf = 0;
+let dragClientY = 0;
 
-function handleDragStart(e: DragEvent, realIndex: number) {
+function stopDragAutoScroll() {
+  if (dragAutoScrollRaf) {
+    cancelAnimationFrame(dragAutoScrollRaf);
+    dragAutoScrollRaf = 0;
+  }
+}
+
+function updateDropTargetFromPointer(clientY: number) {
+  if (!queueScrollEl || dragFromRealIndex === null) return;
+  const rows = queueScrollEl.querySelectorAll<HTMLElement>("[data-queue-real-index]");
+  if (rows.length === 0) {
+    dropTarget = null;
+    return;
+  }
+  let best: { realIndex: number; pos: "above" | "below" } | null = null;
+  for (const row of rows) {
+    const idx = Number(row.dataset.queueRealIndex);
+    if (!Number.isFinite(idx)) continue;
+    const rect = row.getBoundingClientRect();
+    if (clientY >= rect.top && clientY <= rect.bottom) {
+      best = { realIndex: idx, pos: clientY < rect.top + rect.height / 2 ? "above" : "below" };
+      break;
+    }
+    if (clientY < rect.top) {
+      best = { realIndex: idx, pos: "above" };
+      break;
+    }
+    best = { realIndex: idx, pos: "below" };
+  }
+  if (best && (!dropTarget || dropTarget.realIndex !== best.realIndex || dropTarget.pos !== best.pos)) {
+    dropTarget = best;
+  }
+}
+
+function stepDragAutoScroll() {
+  dragAutoScrollRaf = 0;
+  if (!queueScrollEl || dragFromRealIndex === null) return;
+  const rect = queueScrollEl.getBoundingClientRect();
+  const edge = 46;
+  let delta = 0;
+  if (dragClientY < rect.top + edge) {
+    delta = -Math.ceil(((rect.top + edge - dragClientY) / edge) * 9);
+  } else if (dragClientY > rect.bottom - edge) {
+    delta = Math.ceil(((dragClientY - (rect.bottom - edge)) / edge) * 9);
+  }
+  if (delta !== 0) {
+    queueScrollEl.scrollTop += delta;
+    updateDropTargetFromPointer(dragClientY);
+    dragAutoScrollRaf = requestAnimationFrame(stepDragAutoScroll);
+  }
+}
+
+function handleQueuePointerDown(e: PointerEvent, realIndex: number) {
+  if (e.button !== 0 || upcomingTracks.length < 2) return;
+  e.preventDefault();
+  e.stopPropagation();
   dragFromRealIndex = realIndex;
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", String(realIndex));
-  }
+  dragClientY = e.clientY;
+  updateDropTargetFromPointer(e.clientY);
+
+  const onMove = (ev: PointerEvent) => {
+    dragClientY = ev.clientY;
+    updateDropTargetFromPointer(ev.clientY);
+    if (!dragAutoScrollRaf) {
+      dragAutoScrollRaf = requestAnimationFrame(stepDragAutoScroll);
+    }
+  };
+
+  const onUp = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+    stopDragAutoScroll();
+
+    const from = dragFromRealIndex;
+    const target = dropTarget;
+    dragFromRealIndex = null;
+    dropTarget = null;
+    if (from === null || !target || from === target.realIndex) return;
+
+    let to = target.pos === "below" ? target.realIndex + 1 : target.realIndex;
+    if (from < to) to -= 1;
+    if (to !== from) {
+      void queueState.reorderTracks(from, to);
+    }
+  };
+
+  window.addEventListener("pointermove", onMove, { passive: true });
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
 }
 
-function handleDragOver(e: DragEvent, realIndex: number) {
-  if (dragFromRealIndex === null) return;
-  e.preventDefault();
-  if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-  const target = e.currentTarget as HTMLElement | null;
-  if (!target) return;
-  const rect = target.getBoundingClientRect();
-  const pos: "above" | "below" = e.clientY < rect.top + rect.height / 2 ? "above" : "below";
-  if (!dropTarget || dropTarget.realIndex !== realIndex || dropTarget.pos !== pos) {
-    dropTarget = { realIndex, pos };
-  }
+function moveQueueItem(realIndex: number, delta: -1 | 1) {
+  const minIdx = currentIndex >= 0 ? currentIndex + 1 : 0;
+  const maxIdx = queueTrackList.length - 1;
+  const to = realIndex + delta;
+  if (to < minIdx || to > maxIdx) return;
+  void queueState.reorderTracks(realIndex, to);
 }
 
-function handleDragLeave(e: DragEvent, realIndex: number) {
-  const related = e.relatedTarget as Node | null;
-  const current = e.currentTarget as HTMLElement | null;
-  if (current && related && current.contains(related)) return;
-  if (dropTarget?.realIndex === realIndex) dropTarget = null;
+// ─── Secondary compact controls (volume mute + slider, -10s/+10s, stop) ───
+let lastNonZeroVolume = 80;
+$effect(() => {
+  if ($volume > 0) lastNonZeroVolume = $volume;
+});
+
+function toggleMuteVolume() {
+  if ($volume > 0) applyVolume(0, { immediate: true });
+  else applyVolume(lastNonZeroVolume > 0 ? lastNonZeroVolume : 80, { immediate: true });
 }
 
-function handleDrop(e: DragEvent, targetRealIndex: number) {
-  e.preventDefault();
-  const from = dragFromRealIndex;
-  const pos = dropTarget?.pos ?? "above";
-  dragFromRealIndex = null;
-  dropTarget = null;
-  if (from === null || from === targetRealIndex) return;
-
-  let to = pos === "below" ? targetRealIndex + 1 : targetRealIndex;
-  if (from < to) to -= 1;
-  if (to !== from) {
-    void queueState.reorderTracks(from, to);
-  }
-}
-
-function handleDragEnd() {
-  dragFromRealIndex = null;
-  dropTarget = null;
+// Pause auto-centering lyric scroll briefly after manual user scroll
+let userScrollingLyricsUntil = 0;
+function pauseLyricAutoScroll() {
+  userScrollingLyricsUntil = Date.now() + 3000;
 }
 
 const audioFile = $derived($player?.audioFile);
@@ -514,6 +608,9 @@ $effect(() => {
   const isSeek = Math.abs(idx - lastScrolledIndex) > 3 || lastScrolledIndex === -1;
   lastScrolledIndex = idx;
 
+  // Never fight manual wheel/trackpad scrolling on the lyrics pane
+  if (!isSeek && Date.now() < userScrollingLyricsUntil) return;
+
   // Frame active lyric slightly above center (~42% from top of scroll viewport)
   const containerRect = lyricsScrollEl.getBoundingClientRect();
   const elRect = el.getBoundingClientRect();
@@ -543,39 +640,43 @@ function handleSeekToLine(timeMs: number) {
     role="region"
     aria-label="Now Playing and Queue"
   >
-    <!-- Static ambient artwork backdrop behind Obsidian canvas (zero idle animation) -->
-    <div class="sonora-immersive-backdrop absolute inset-0 z-0 overflow-hidden pointer-events-none">
-      {#if bgCoverChemin}
-        <BlurredCover
-          path={bgCoverChemin}
-          saturation={1.95}
-          flou={4}
-          rayon={48}
-          class="sonora-immersive-backdrop-img absolute -inset-[12%] w-[124%] h-[124%] object-cover"
-        />
-      {:else if bgCoverSrc}
-        <img
-          src={bgCoverSrc}
-          alt=""
-          class="sonora-immersive-backdrop-img absolute -inset-[12%] w-[124%] h-[124%] object-cover"
-        />
-      {:else}
-        <div class="sonora-immersive-fallback-glow w-full h-full"></div>
-      {/if}
-      <div class="sonora-immersive-scrim absolute inset-0"></div>
-    </div>
+    <!-- Static ambient artwork backdrop behind Obsidian canvas (unmounted in Low Power Mode) -->
+    {#if $perfMode !== "low-power"}
+      <div class="sonora-immersive-backdrop absolute inset-0 z-0 overflow-hidden pointer-events-none">
+        {#if bgCoverChemin}
+          <BlurredCover
+            path={bgCoverChemin}
+            saturation={1.95}
+            flou={4}
+            rayon={48}
+            class="sonora-immersive-backdrop-img absolute -inset-[12%] w-[124%] h-[124%] object-cover"
+          />
+        {:else if bgCoverSrc}
+          <img
+            src={bgCoverSrc}
+            alt=""
+            class="sonora-immersive-backdrop-img absolute -inset-[12%] w-[124%] h-[124%] object-cover"
+          />
+        {:else}
+          <div class="sonora-immersive-fallback-glow w-full h-full"></div>
+        {/if}
+        <div class="sonora-immersive-scrim absolute inset-0"></div>
+      </div>
+    {/if}
 
     <!-- Main two-column immersive workspace stage -->
     <div class="relative z-10 flex-1 min-h-0 px-6 md:px-10 py-6 md:py-8 grid grid-cols-1 lg:grid-cols-[minmax(320px,0.92fr)_minmax(380px,1.08fr)] gap-6 lg:gap-10 max-w-[1440px] w-full mx-auto items-center">
       <!-- ═══ LEFT PANE : Sharp Album Artwork & Liquid Glass Controls ═══ -->
       <section class="flex flex-col items-center justify-center min-w-0 w-full max-w-[440px] mx-auto">
-        <!-- Sharp full-color high-res album artwork with subtle ambient cover halo -->
+        <!-- Sharp full-color high-res album artwork with subtle ambient cover halo (unmounted in Low Power Mode) -->
         <div class="relative w-full max-w-[330px] xl:max-w-[360px]">
-          <div
-            class="sonora-art-halo pointer-events-none absolute -inset-10 rounded-full"
-            aria-hidden="true"
-            style:background-image={bgCoverSrc ? `url("${bgCoverSrc}")` : undefined}
-          ></div>
+          {#if $perfMode !== "low-power"}
+            <div
+              class="sonora-art-halo pointer-events-none absolute -inset-10 rounded-full"
+              aria-hidden="true"
+              style:background-image={bgCoverSrc ? `url("${bgCoverSrc}")` : undefined}
+            ></div>
+          {/if}
           <div class="sonora-stage-art sonora-art-tilt relative w-full aspect-square rounded-[16px] overflow-hidden bg-(--np-art-bg) shadow-[0_24px_56px_rgba(0,0,0,0.28)] dark:shadow-[0_28px_64px_rgba(0,0,0,0.62)]">
             <CoverImg
               path={sharpCoverPath}
@@ -583,7 +684,9 @@ function handleSeekToLine(timeMs: number) {
               alt={trackTitle}
               class="w-full h-full object-cover"
             />
-            <div class="sonora-art-specular pointer-events-none absolute inset-0 rounded-[16px]"></div>
+            {#if $perfMode !== "low-power"}
+              <div class="sonora-art-specular pointer-events-none absolute inset-0 rounded-[16px]"></div>
+            {/if}
             <div class="pointer-events-none absolute inset-0 rounded-[16px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.10)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]"></div>
           </div>
         </div>
@@ -704,6 +807,83 @@ function handleSeekToLine(timeMs: number) {
                 />
               </button>
             {/if}
+          </div>
+
+          <!-- Slim secondary control row: volume mute/slider, -10s/+10s seek, stop -->
+          <div class="mt-3 flex items-center justify-center gap-2 w-full max-w-[330px] text-(--np-tx2)">
+            <button
+              type="button"
+              onclick={() => playerService.seekTo(Math.max(0, jsPosition - 10))}
+              disabled={!hasTrack}
+              title={$t("player.back10")}
+              aria-label={$t("player.back10")}
+              class="sonora-needle-btn w-7.5 h-7.5 rounded-full flex items-center justify-center cursor-pointer hover:text-(--np-tx) hover:bg-(--np-row-hover) disabled:opacity-35 disabled:cursor-default"
+            >
+              <Icon icon="material-symbols-light:replay-10-rounded" width={19} />
+            </button>
+
+            <button
+              type="button"
+              onclick={() => duration && playerService.seekTo(Math.min(duration, jsPosition + 10))}
+              disabled={!hasTrack || !duration}
+              title={$t("player.fwd10")}
+              aria-label={$t("player.fwd10")}
+              class="sonora-needle-btn w-7.5 h-7.5 rounded-full flex items-center justify-center cursor-pointer hover:text-(--np-tx) hover:bg-(--np-row-hover) disabled:opacity-35 disabled:cursor-default"
+            >
+              <Icon icon="material-symbols-light:forward-10-rounded" width={19} />
+            </button>
+
+            <button
+              type="button"
+              onclick={() => playerService.stopPlay()}
+              disabled={!hasTrack}
+              title={$t("player.stop")}
+              aria-label={$t("player.stop")}
+              class="sonora-needle-btn w-7.5 h-7.5 rounded-full flex items-center justify-center cursor-pointer hover:text-(--np-tx) hover:bg-(--np-row-hover) disabled:opacity-35 disabled:cursor-default"
+            >
+              <Icon icon="material-symbols-light:stop-outline-rounded" width={19} />
+            </button>
+
+            <span class="w-px h-3.5 bg-(--np-divider) mx-0.5 shrink-0"></span>
+
+            <div
+              class="inline-flex items-center gap-1.5 flex-1 min-w-0"
+              use:volumeWheel={{ getValue: () => $volume }}
+            >
+              <button
+                type="button"
+                onclick={toggleMuteVolume}
+                title={$volume === 0 ? "Unmute" : "Mute"}
+                aria-label={$volume === 0 ? "Unmute" : "Mute"}
+                class="sonora-needle-btn w-7.5 h-7.5 shrink-0 rounded-full flex items-center justify-center cursor-pointer hover:text-(--np-tx) hover:bg-(--np-row-hover)"
+              >
+                <Icon
+                  icon={$volume === 0
+                    ? "material-symbols-light:volume-off-rounded"
+                    : $volume < 45
+                      ? "material-symbols-light:volume-down-rounded"
+                      : "material-symbols-light:volume-up-rounded"}
+                  width={18}
+                />
+              </button>
+
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="0.1"
+                value={$volume}
+                aria-label="Volume"
+                oninput={(e) => applyVolume(Number((e.currentTarget as HTMLInputElement).value))}
+                onchange={() => flushVolume()}
+                onpointerup={() => flushVolume()}
+                class="sonora-np-volume flex-1 min-w-[72px] max-w-[120px] cursor-pointer"
+                style="--vol-pct: {$volume}%;"
+              />
+              <span class="min-w-[3.4ch] text-right text-[11px] font-medium tabular-nums text-(--np-mu) shrink-0">
+                {Math.round($volume)}%
+              </span>
+            </div>
           </div>
 
           <!-- Technical audiophile strip subtly anchored below transport controls -->
@@ -924,7 +1104,10 @@ function handleSeekToLine(timeMs: number) {
         {#key $nowPlayingTab}
           <div class="sonora-tab-content flex-1 min-h-0 flex flex-col">
             {#if $nowPlayingTab === "queue"}
-              <div class="sonora-queue-scroll flex-1 overflow-y-auto scrollbar-app px-3 pt-3 pb-[14px] space-y-1">
+              <div
+                bind:this={queueScrollEl}
+                class="sonora-queue-scroll flex-1 overflow-y-auto scrollbar-app px-3 pt-3 pb-[14px] space-y-1"
+              >
                 {#if queueTrackList.length === 0}
                   <div class="flex flex-col items-center justify-center h-full text-center px-6">
                     <div class="w-12 h-12 rounded-2xl bg-(--np-capsule-bg) flex items-center justify-center mb-3 border border-(--np-capsule-bd)">
@@ -958,21 +1141,21 @@ function handleSeekToLine(timeMs: number) {
 
                       {#if historyExpanded}
                         <div class="mt-1.5 mb-1 space-y-1 opacity-85 hover:opacity-100 transition-opacity">
-                          {#each previousTracks as item (item.track.queueId)}
+                          {#each previousTracks as item (item.id)}
                             <button
                               type="button"
-                              onclick={() => handlePlayQueueIndex(item.realIndex)}
+                              onclick={() => handlePlayHistoryEntry(item)}
                               class="sonora-queue-row w-full flex items-center gap-3 p-2 rounded-[14px] text-left cursor-pointer"
                             >
                               <div class="w-9 h-9 shrink-0 rounded-[8px] overflow-hidden bg-(--np-art-bg) ring-1 ring-black/8 dark:ring-white/10">
-                                <CoverImg path={item.track.cover ?? "/images/no-cd.png"} alt={item.track.title} class="w-full h-full object-cover" />
+                                <CoverImg path={item.cover ?? "/images/no-cd.png"} alt={item.title} class="w-full h-full object-cover" />
                               </div>
                               <div class="min-w-0 flex-1">
-                                <div class="text-[13px] font-medium text-(--np-tx) truncate">{item.track.title}</div>
-                                <div class="text-[11.5px] text-(--np-mu) truncate">{item.track.artist ?? $t("common.unknown_artist")}</div>
+                                <div class="text-[13px] font-medium text-(--np-tx) truncate">{item.title}</div>
+                                <div class="text-[11.5px] text-(--np-mu) truncate">{item.artist ?? $t("common.unknown_artist")}</div>
                               </div>
                               <span class="text-[12px] font-medium tabular-nums text-(--np-mu)">
-                                {item.track.duration ? formatTime(item.track.duration) : "--:--"}
+                                {item.duration ? formatTime(item.duration) : "--:--"}
                               </span>
                             </button>
                           {/each}
@@ -1032,30 +1215,27 @@ function handleSeekToLine(timeMs: number) {
                       </div>
                     {:else}
                       <div class="space-y-1">
-                        {#each upcomingTracks as item (item.track.queueId)}
+                        {#each upcomingTracks as item, ui (item.track.queueId)}
                           {@const isDragging = dragFromRealIndex === item.realIndex}
                           {@const isDropAbove = dropTarget?.realIndex === item.realIndex && dropTarget.pos === "above" && dragFromRealIndex !== item.realIndex}
                           {@const isDropBelow = dropTarget?.realIndex === item.realIndex && dropTarget.pos === "below" && dragFromRealIndex !== item.realIndex}
                           <div
-                            draggable="true"
-                            ondragstart={(e) => handleDragStart(e, item.realIndex)}
-                            ondragover={(e) => handleDragOver(e, item.realIndex)}
-                            ondragleave={(e) => handleDragLeave(e, item.realIndex)}
-                            ondrop={(e) => handleDrop(e, item.realIndex)}
-                            ondragend={handleDragEnd}
+                            data-queue-real-index={item.realIndex}
                             class="sonora-queue-row relative group flex items-center gap-2 p-2 rounded-[14px]"
                             class:sonora-dragging={isDragging}
                             class:sonora-drop-above={isDropAbove}
                             class:sonora-drop-below={isDropBelow}
                             role="listitem"
                           >
-                            <span
-                              class="w-4 shrink-0 flex items-center justify-center text-(--np-mu) opacity-0 group-hover:opacity-75 cursor-grab active:cursor-grabbing transition-opacity"
-                              aria-hidden="true"
+                            <button
+                              type="button"
+                              onpointerdown={(e) => handleQueuePointerDown(e, item.realIndex)}
+                              class="w-4 shrink-0 flex items-center justify-center text-(--np-mu) opacity-0 group-hover:opacity-75 focus-visible:opacity-100 cursor-grab active:cursor-grabbing touch-none transition-opacity"
+                              aria-label="Drag to reorder"
                               title="Drag to reorder"
                             >
                               <Icon icon="lucide:grip-vertical" width={14} />
-                            </span>
+                            </button>
 
                             <button
                               type="button"
@@ -1078,19 +1258,41 @@ function handleSeekToLine(timeMs: number) {
                               </div>
                             </button>
 
+                            <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                              <button
+                                type="button"
+                                onclick={() => moveQueueItem(item.realIndex, -1)}
+                                disabled={ui === 0}
+                                aria-label="Move up"
+                                title="Move up"
+                                class="sonora-needle-btn w-6 h-6 rounded-md flex items-center justify-center text-(--np-mu) hover:text-(--np-tx) hover:bg-(--np-row-hover) disabled:opacity-25 disabled:cursor-default cursor-pointer"
+                              >
+                                <Icon icon="lucide:chevron-up" width={13} />
+                              </button>
+                              <button
+                                type="button"
+                                onclick={() => moveQueueItem(item.realIndex, 1)}
+                                disabled={ui === upcomingTracks.length - 1}
+                                aria-label="Move down"
+                                title="Move down"
+                                class="sonora-needle-btn w-6 h-6 rounded-md flex items-center justify-center text-(--np-mu) hover:text-(--np-tx) hover:bg-(--np-row-hover) disabled:opacity-25 disabled:cursor-default cursor-pointer"
+                              >
+                                <Icon icon="lucide:chevron-down" width={13} />
+                              </button>
+                              <button
+                                type="button"
+                                onclick={() => queueState.removeTrack(item.track.queueId)}
+                                aria-label={$t("common.delete")}
+                                title={$t("common.delete")}
+                                class="sonora-needle-btn w-6 h-6 rounded-md flex items-center justify-center text-(--np-mu) hover:text-(--np-tx) hover:bg-(--np-row-hover) cursor-pointer"
+                              >
+                                <Icon icon="lucide:x" width={13} />
+                              </button>
+                            </div>
+
                             <span class="text-[12px] font-medium tabular-nums text-(--np-mu) shrink-0">
                               {item.track.duration ? formatTime(item.track.duration) : "--:--"}
                             </span>
-
-                            <button
-                              type="button"
-                              onclick={() => queueState.removeTrack(item.track.queueId)}
-                              aria-label={$t("common.delete")}
-                              title={$t("common.delete")}
-                              class="w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 text-(--np-mu) hover:text-(--np-tx) hover:bg-(--np-row-hover) cursor-pointer transition-opacity"
-                            >
-                              <Icon icon="lucide:x" width={14} />
-                            </button>
                           </div>
                         {/each}
                       </div>
@@ -1103,6 +1305,8 @@ function handleSeekToLine(timeMs: number) {
               <div
                 class="sonora-lyrics-scroll flex-1 overflow-y-auto scrollbar-app px-6 py-4"
                 bind:this={lyricsScrollEl}
+                onwheel={pauseLyricAutoScroll}
+                onpointerdown={pauseLyricAutoScroll}
               >
                 {#if !pathFile || lyricsStatus === "idle"}
                   <div class="flex flex-col items-center justify-center h-full text-center">

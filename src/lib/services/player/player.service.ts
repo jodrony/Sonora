@@ -9,6 +9,8 @@ import type { RecentFileListView } from "#lib/types/ui/recent/RecentFileListView
 import { recent } from "#lib/stores/recent/recent.store";
 import { profilSelector } from "#lib/stores/profil/profil.store";
 import { queueState, followingIndex } from "#lib/stores/queue/queueState.store";
+import { listenedHistory } from "#lib/stores/player/listenedHistory.store";
+import { isDocumentHidden } from "#lib/stores/ui/visibility.store";
 import { serverStore } from "#lib/stores/mediaServer/mediaServer.store";
 import { settingsStore } from "#lib/stores/settings/settings.store";
 import { sleepTimer } from "#lib/stores/player/sleepTimer.store";
@@ -45,6 +47,7 @@ let outputLostUnlisten: UnlistenFn | null = null;
 /** Sortie changée pendant la pause : la reprise relance le morceau dessus. */
 let outputStale = false;
 let sleepUnsubscribe: (() => void) | null = null;
+let visibilityUnsubscribe: (() => void) | null = null;
 let playStartedAt = 0; // timestamp (Date.now()) au moment où CPAL démarre vraiment
 let speed = 1; // vitesse de lecture : la position avance d'autant par seconde
 
@@ -141,6 +144,7 @@ class PlayerService {
         await this.initTrackAdvancedListener();
         await this.initOutputLostListener();
         this.initQueueSync();
+        listenedHistory.init();
 
         // La minuterie « fin du morceau » doit empêcher tout préchargement :
         // on réévalue donc l'annonce à chaque changement de son état.
@@ -149,6 +153,29 @@ class PlayerService {
         // Sleep timer : à échéance (mode durée), on met en pause la lecture.
         sleepTimer.setOnFire(() => {
             if (this.isPlaying()) this.pauseFile();
+        });
+
+        // Suspendre la boucle rAF d'animation UI quand la fenêtre est masquée,
+        // puis resynchroniser la position immédiatement au retour.
+        let wasHidden = get(isDocumentHidden);
+        visibilityUnsubscribe = isDocumentHidden.subscribe((hidden) => {
+            if (hidden === wasHidden) return;
+            wasHidden = hidden;
+            if (hidden) {
+                this.stopAnimation();
+                return;
+            }
+            const p = get(player);
+            const rustPos = Number.isFinite(p.rustPosition) && p.rustPosition >= 0 ? p.rustPosition : 0;
+            const duration = Number.isFinite(p.duration) && p.duration > 0 ? p.duration : 0;
+            const clamped = duration > 0 ? Math.min(rustPos, duration) : rustPos;
+            const currentJs = Number.isFinite(p.jsPosition) ? p.jsPosition : 0;
+            if (p.status === "playing" || Math.abs(currentJs - clamped) > 0.01) {
+                player.update({ jsPosition: clamped });
+            }
+            if (p.status === "playing") {
+                this.startAnimation();
+            }
         });
     }
 
@@ -159,6 +186,10 @@ class PlayerService {
         if (outputLostUnlisten) outputLostUnlisten();
         if (queueUnsubscribe) queueUnsubscribe();
         if (sleepUnsubscribe) sleepUnsubscribe();
+        if (visibilityUnsubscribe) {
+            visibilityUnsubscribe();
+            visibilityUnsubscribe = null;
+        }
         this.stopAnimation();
         if (timer) clearTimeout(timer);
         initialized = false;
@@ -248,6 +279,9 @@ class PlayerService {
             }
             playStartedAt = 0;
 
+            // Natural track completion marks the track as genuinely listened.
+            listenedHistory.markEnded();
+
             // Sleep timer « fin de piste » : on stoppe au lieu d'enchaîner.
             if (sleepTimer.consumeEndOfTrack()) {
                 this.stopPlay();
@@ -266,7 +300,10 @@ class PlayerService {
             // Même morceau à rejouer : l'index ne change pas, rien d'autre ne le relancerait.
             if (state.repeatMode === "one" || (state.repeatMode === "all" && state.tracks.length === 1)) {
                 const track = state.tracks[state.currentIndex];
-                if (track) this.playFile(track);
+                if (track) {
+                    listenedHistory.onReplaySameTrack(track.path);
+                    this.playFile(track);
+                }
             } else {
                 // Fin de file : arrêt, barre remise à zéro (la file ne change pas, rien ne le ferait).
                 queueState.next(skipUnavailable).then((suite) => {
@@ -904,7 +941,7 @@ class PlayerService {
             // que le signal de départ s'est perdu — un chemin de lecture qui
             // ne l'émet pas, un événement manqué au démarrage. On ne laisse pas
             // la barre figée pour autant.
-            if (current > 0 && raf === 0) {
+            if (current > 0 && raf === 0 && !get(isDocumentHidden)) {
                 player.update({ isPreparing: false });
                 this.startAnimation();
             }
@@ -927,6 +964,8 @@ class PlayerService {
     private startAnimation() {
 
         this.stopAnimation();
+
+        if (get(isDocumentHidden)) return;
 
         const initialRust = get(player).rustPosition;
         basePos = Number.isFinite(initialRust) && initialRust >= 0 ? initialRust : 0;

@@ -13,6 +13,7 @@ import { profilPopinStore } from "#lib/stores/profil/profilPopin.store";
 import { taskProgressStore } from "#lib/stores/ui/taskProgress.store";
 import { sidebarStore } from "#lib/stores/ui/sidebar.store";
 import { toasts } from "#lib/stores/ui/toast.store";
+import { isDocumentHidden } from "#lib/stores/ui/visibility.store";
 import LibraryFoldersPopin from "#lib/components/library/common/popin/LibraryFoldersPopin.svelte";
 import { settingsStore } from "#lib/stores/settings/settings.store";
 import { slide } from "svelte/transition";
@@ -60,7 +61,11 @@ $effect(() => {
     .catch(() => { dernierScan = null; });
 });
 $effect(() => {
-  const minuterie = setInterval(() => maintenant = Date.now(), 30_000);
+  if ($isDocumentHidden) return;
+  maintenant = Date.now();
+  const minuterie = setInterval(() => {
+    maintenant = Date.now();
+  }, 30_000);
   return () => clearInterval(minuterie);
 });
 
