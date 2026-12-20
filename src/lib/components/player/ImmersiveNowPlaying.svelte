@@ -1,5 +1,7 @@
 <script lang="ts">
+import { tick } from "svelte";
 import Icon from "@iconify/svelte";
+import { portal } from "#lib/helper/portal";
 import { player } from "#lib/stores/player/player.store";
 import { listenedHistory, type ListenedEntry } from "#lib/stores/player/listenedHistory.store";
 import { handlePlayTrack } from "#lib/actions/player/PlayerAction";
@@ -215,111 +217,487 @@ $effect(() => {
   };
 });
 
-// ─── Pointer-event queue reordering (smooth & reliable in WebView2) ───
-let queueScrollEl = $state<HTMLDivElement | null>(null);
-let dragFromRealIndex = $state<number | null>(null);
-let dropTarget = $state<{ realIndex: number; pos: "above" | "below" } | null>(null);
-let dragAutoScrollRaf = 0;
-let dragClientY = 0;
+// ─── Physical Pointer-Event Queue Reordering & FLIP Step Swaps ───
+// GPU-only transforms, fixed floating preview card via portal (zero overflow clipping),
+// live parting neighbors measured from untransformed offsetTop (zero oscillation),
+// temporary content-visibility opt-out during drag/FLIP, zero idle rAF loops.
+type QueueTrackItem = (typeof upcomingTracks)[number]["track"];
+type DragGhostData = {
+  track: QueueTrackItem;
+  upNextNumber: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
 
-function stopDragAutoScroll() {
+let queueScrollEl = $state<HTMLDivElement | null>(null);
+let queueListEl = $state<HTMLDivElement | null>(null);
+let dragFromRealIndex = $state<number | null>(null);
+let dragTargetRealIndex = $state<number | null>(null);
+let dragRowStep = $state<number>(60);
+let isQueueDragging = $state(false);
+let isQueueFlipping = $state(false);
+let dragGhost = $state<DragGhostData | null>(null);
+let dragGhostEl = $state<HTMLDivElement | null>(null);
+let settledQueueId = $state<string | null>(null);
+let settleFlashTimer: ReturnType<typeof setTimeout> | undefined;
+let settleCommitTimer: ReturnType<typeof setTimeout> | undefined;
+let flipCleanupTimer: ReturnType<typeof setTimeout> | undefined;
+let activeFlipAnims: Animation[] = [];
+let activeFlipRows: HTMLElement[] = [];
+let flipGeneration = 0;
+let dragAutoScrollRaf = 0;
+let dragFrameRaf = 0;
+let dragSettleRunning = false;
+
+let dragClientX = 0;
+let dragClientY = 0;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragPointerOffsetY = 0;
+let dragGhostStartTop = 0;
+let dragGhostHeight = 56;
+let dragVelPrevY = 0;
+let dragVelPrevTime = 0;
+let dragTiltDeg = 0;
+let dragSlotTops: Map<number, number> = new Map();
+let dragMinRealIndex = 0;
+let dragMaxRealIndex = 0;
+
+function stopDragRafs() {
   if (dragAutoScrollRaf) {
     cancelAnimationFrame(dragAutoScrollRaf);
     dragAutoScrollRaf = 0;
   }
+  if (dragFrameRaf) {
+    cancelAnimationFrame(dragFrameRaf);
+    dragFrameRaf = 0;
+  }
 }
 
-function updateDropTargetFromPointer(clientY: number) {
-  if (!queueScrollEl || dragFromRealIndex === null) return;
-  const rows = queueScrollEl.querySelectorAll<HTMLElement>("[data-queue-real-index]");
-  if (rows.length === 0) {
-    dropTarget = null;
-    return;
+function triggerSettleFlash(queueId: string) {
+  if ($perfMode === "low-power") return;
+  clearTimeout(settleFlashTimer);
+  settledQueueId = queueId;
+  settleFlashTimer = setTimeout(() => {
+    if (settledQueueId === queueId) settledQueueId = null;
+  }, 300);
+}
+
+function getRowShiftPx(realIndex: number): number {
+  if (dragFromRealIndex === null || dragTargetRealIndex === null) return 0;
+  const from = dragFromRealIndex;
+  const to = dragTargetRealIndex;
+  if (from === to) return 0;
+  if (realIndex === from) {
+    // Move the recessed dashed hole cleanly to the live target slot
+    return (to - from) * dragRowStep;
   }
-  let best: { realIndex: number; pos: "above" | "below" } | null = null;
+  if (to > from && realIndex > from && realIndex <= to) {
+    return -dragRowStep;
+  }
+  if (to < from && realIndex >= to && realIndex < from) {
+    return dragRowStep;
+  }
+  return 0;
+}
+
+function measureSlotTops() {
+  dragSlotTops = new Map();
+  if (!queueListEl) return;
+  const rows = queueListEl.querySelectorAll<HTMLElement>("[data-queue-real-index]");
+  const sorted: { idx: number; top: number; height: number }[] = [];
   for (const row of rows) {
     const idx = Number(row.dataset.queueRealIndex);
     if (!Number.isFinite(idx)) continue;
-    const rect = row.getBoundingClientRect();
-    if (clientY >= rect.top && clientY <= rect.bottom) {
-      best = { realIndex: idx, pos: clientY < rect.top + rect.height / 2 ? "above" : "below" };
-      break;
-    }
-    if (clientY < rect.top) {
-      best = { realIndex: idx, pos: "above" };
-      break;
-    }
-    best = { realIndex: idx, pos: "below" };
+    dragSlotTops.set(idx, row.offsetTop);
+    sorted.push({ idx, top: row.offsetTop, height: row.offsetHeight });
   }
-  if (best && (!dropTarget || dropTarget.realIndex !== best.realIndex || dropTarget.pos !== best.pos)) {
-    dropTarget = best;
+  sorted.sort((a, b) => a.idx - b.idx);
+  if (sorted.length >= 2) {
+    dragRowStep = Math.max(40, sorted[1].top - sorted[0].top);
+    dragMinRealIndex = sorted[0].idx;
+    dragMaxRealIndex = sorted[sorted.length - 1].idx;
+  } else if (sorted.length === 1) {
+    dragRowStep = Math.max(40, sorted[0].height + 4);
+    dragMinRealIndex = sorted[0].idx;
+    dragMaxRealIndex = sorted[0].idx;
   }
+}
+
+function computeTargetIndexFromGhost() {
+  if (!queueListEl || dragFromRealIndex === null || dragSlotTops.size === 0) return;
+  const listViewportTop = queueListEl.getBoundingClientRect().top;
+  const ghostTop = dragClientY - dragPointerOffsetY;
+  const ghostCenterY = ghostTop + dragGhostHeight / 2;
+
+  let bestIdx = dragFromRealIndex;
+  let bestDist = Infinity;
+  for (const [idx, offsetTop] of dragSlotTops.entries()) {
+    const slotCenterY = listViewportTop + offsetTop + dragGhostHeight / 2;
+    const d = Math.abs(ghostCenterY - slotCenterY);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = idx;
+    }
+  }
+  bestIdx = Math.max(dragMinRealIndex, Math.min(dragMaxRealIndex, bestIdx));
+  if (bestIdx !== dragTargetRealIndex) {
+    dragTargetRealIndex = bestIdx;
+  }
+}
+
+function renderGhostTransform(isLowPower: boolean) {
+  dragFrameRaf = 0;
+  if (!dragGhostEl || !isQueueDragging || dragSettleRunning) return;
+  const dy = dragClientY - dragPointerOffsetY - dragGhostStartTop;
+  const dx = isLowPower ? 0 : Math.max(-6, Math.min(6, (dragClientX - dragStartX) * 0.1));
+  if (isLowPower) {
+    dragGhostEl.style.transform = `translate3d(0px, ${dy.toFixed(1)}px, 0)`;
+    return;
+  }
+  const now = performance.now();
+  const dt = Math.max(8, now - dragVelPrevTime);
+  const vy = (dragClientY - dragVelPrevY) / dt; // px/ms
+  dragVelPrevY = dragClientY;
+  dragVelPrevTime = now;
+  const targetTilt = Math.max(-1, Math.min(1, vy * 0.65));
+  dragTiltDeg += (targetTilt - dragTiltDeg) * 0.45;
+  if (Math.abs(dragTiltDeg) < 0.02) dragTiltDeg = 0;
+  dragGhostEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(1.025) rotate(${dragTiltDeg.toFixed(2)}deg)`;
 }
 
 function stepDragAutoScroll() {
   dragAutoScrollRaf = 0;
-  if (!queueScrollEl || dragFromRealIndex === null) return;
+  if (!queueScrollEl || !isQueueDragging || dragSettleRunning) return;
   const rect = queueScrollEl.getBoundingClientRect();
   const edge = 46;
   let delta = 0;
-  if (dragClientY < rect.top + edge) {
-    delta = -Math.ceil(((rect.top + edge - dragClientY) / edge) * 9);
-  } else if (dragClientY > rect.bottom - edge) {
-    delta = Math.ceil(((dragClientY - (rect.bottom - edge)) / edge) * 9);
+  if (dragClientY < rect.top + edge && queueScrollEl.scrollTop > 0) {
+    delta = -Math.ceil(((rect.top + edge - dragClientY) / edge) * 10);
+  } else if (
+    dragClientY > rect.bottom - edge &&
+    queueScrollEl.scrollTop + queueScrollEl.clientHeight < queueScrollEl.scrollHeight - 1
+  ) {
+    delta = Math.ceil(((dragClientY - (rect.bottom - edge)) / edge) * 10);
   }
   if (delta !== 0) {
     queueScrollEl.scrollTop += delta;
-    updateDropTargetFromPointer(dragClientY);
+    computeTargetIndexFromGhost();
+    renderGhostTransform($perfMode === "low-power");
     dragAutoScrollRaf = requestAnimationFrame(stepDragAutoScroll);
   }
 }
 
-function handleQueuePointerDown(e: PointerEvent, realIndex: number) {
-  if (e.button !== 0 || upcomingTracks.length < 2) return;
+function clearGlobalDragState() {
+  if (typeof document !== "undefined") {
+    document.body.classList.remove("sonora-queue-grabbing");
+  }
+}
+
+function resetDragStateImmediately() {
+  stopDragRafs();
+  clearTimeout(settleCommitTimer);
+  clearGlobalDragState();
+  isQueueDragging = false;
+  dragSettleRunning = false;
+  dragFromRealIndex = null;
+  dragTargetRealIndex = null;
+  dragGhost = null;
+  dragTiltDeg = 0;
+}
+
+function handleQueuePointerDown(
+  e: PointerEvent,
+  realIndex: number,
+  track: QueueTrackItem,
+  upNextNumber: number,
+) {
+  if (e.button !== 0 || upcomingTracks.length < 2 || dragSettleRunning) return;
   e.preventDefault();
   e.stopPropagation();
-  dragFromRealIndex = realIndex;
-  dragClientY = e.clientY;
-  updateDropTargetFromPointer(e.clientY);
+
+  const handleEl = e.currentTarget as HTMLElement;
+  const rowEl = handleEl.closest("[data-queue-real-index]") as HTMLElement | null;
+  if (!rowEl || !queueListEl) return;
+
+  const pointerId = e.pointerId;
+  const startX = e.clientX;
+  const startY = e.clientY;
+  dragClientX = startX;
+  dragClientY = startY;
+  dragStartX = startX;
+  dragStartY = startY;
+
+  let active = false;
+  try {
+    handleEl.setPointerCapture(pointerId);
+  } catch {
+    // Capture unavailable on synthetic pointer events
+  }
+
+  const cleanupListeners = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onCancel);
+    window.removeEventListener("keydown", onDragKeyDown, true);
+    try {
+      if (handleEl.hasPointerCapture(pointerId)) handleEl.releasePointerCapture(pointerId);
+    } catch {
+      // Ignore release errors
+    }
+  };
+
+  const activateDrag = () => {
+    if (active) return;
+    active = true;
+    const rect = rowEl.getBoundingClientRect();
+    dragPointerOffsetY = startY - rect.top;
+    dragGhostStartTop = rect.top;
+    dragGhostHeight = rect.height;
+    dragVelPrevY = dragClientY;
+    dragVelPrevTime = performance.now();
+    dragTiltDeg = 0;
+
+    isQueueDragging = true;
+    dragFromRealIndex = realIndex;
+    dragTargetRealIndex = realIndex;
+    dragGhost = {
+      track,
+      upNextNumber,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    document.body.classList.add("sonora-queue-grabbing");
+    // Measure untransformed slot offsets after disabling content-visibility: auto
+    void tick().then(() => {
+      measureSlotTops();
+      computeTargetIndexFromGhost();
+      renderGhostTransform($perfMode === "low-power");
+    });
+  };
+
+  const finishDrag = (commit: boolean) => {
+    cleanupListeners();
+    stopDragRafs();
+    clearGlobalDragState();
+
+    if (!active) return;
+
+    const from = dragFromRealIndex;
+    const to = dragTargetRealIndex;
+    const isLowPower = $perfMode === "low-power";
+    const movedTrackId = track.queueId;
+
+    if (from === null || to === null) {
+      resetDragStateImmediately();
+      return;
+    }
+
+    const landingIndex = commit ? to : from;
+    const listTop = queueListEl ? queueListEl.getBoundingClientRect().top : 0;
+    const landingOffset = dragSlotTops.get(landingIndex);
+    const landingTop = landingOffset !== undefined ? listTop + landingOffset : dragGhostStartTop;
+    const dy = landingTop - dragGhostStartTop;
+
+    // On cancel, clear displaced rows so they glide back smoothly to rest
+    if (!commit) {
+      dragTargetRealIndex = from;
+    }
+
+    // Smooth landing glide to target slot before committing DOM reorder (zero jump/flicker).
+    // Low Power keeps the lightweight GPU-only translate3d glide (without scale/tilt/shadow/flash).
+    if (!dragGhostEl) {
+      resetDragStateImmediately();
+      if (commit && to !== from) {
+        void queueState.reorderTracks(from, to);
+      }
+      return;
+    }
+
+    dragSettleRunning = true;
+    dragGhostEl.style.transition = "transform 150ms cubic-bezier(0.2, 0, 0, 1)";
+    dragGhostEl.style.transform = isLowPower
+      ? `translate3d(0px, ${dy.toFixed(1)}px, 0)`
+      : `translate3d(0px, ${dy.toFixed(1)}px, 0) scale(1) rotate(0deg)`;
+
+    clearTimeout(settleCommitTimer);
+    settleCommitTimer = setTimeout(() => {
+      if (commit && to !== from) {
+        void queueState.reorderTracks(from, to);
+        resetDragStateImmediately();
+        triggerSettleFlash(movedTrackId);
+      } else {
+        resetDragStateImmediately();
+      }
+    }, 155);
+  };
 
   const onMove = (ev: PointerEvent) => {
+    if (ev.pointerId !== pointerId) return;
+    dragClientX = ev.clientX;
     dragClientY = ev.clientY;
-    updateDropTargetFromPointer(ev.clientY);
+    if (!active) {
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
+      activateDrag();
+      return;
+    }
+    computeTargetIndexFromGhost();
+    if (!dragFrameRaf) {
+      dragFrameRaf = requestAnimationFrame(() => renderGhostTransform($perfMode === "low-power"));
+    }
     if (!dragAutoScrollRaf) {
       dragAutoScrollRaf = requestAnimationFrame(stepDragAutoScroll);
     }
   };
 
-  const onUp = () => {
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", onUp);
-    stopDragAutoScroll();
+  const onUp = (ev: PointerEvent) => {
+    if (ev.pointerId !== pointerId) return;
+    finishDrag(true);
+  };
 
-    const from = dragFromRealIndex;
-    const target = dropTarget;
-    dragFromRealIndex = null;
-    dropTarget = null;
-    if (from === null || !target || from === target.realIndex) return;
+  const onCancel = (ev: PointerEvent) => {
+    if (ev.pointerId !== pointerId) return;
+    finishDrag(false);
+  };
 
-    let to = target.pos === "below" ? target.realIndex + 1 : target.realIndex;
-    if (from < to) to -= 1;
-    if (to !== from) {
-      void queueState.reorderTracks(from, to);
+  const onDragKeyDown = (ev: KeyboardEvent) => {
+    if (ev.key === "Escape" && active) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      finishDrag(false);
     }
   };
 
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onUp);
+  window.addEventListener("pointercancel", onCancel);
+  window.addEventListener("keydown", onDragKeyDown, true);
 }
 
-function moveQueueItem(realIndex: number, delta: -1 | 1) {
+function cancelActiveFlip() {
+  clearTimeout(flipCleanupTimer);
+  for (const anim of activeFlipAnims) {
+    try {
+      anim.cancel();
+    } catch {
+      // Already finished/cancelled
+    }
+  }
+  activeFlipAnims = [];
+  for (const row of activeFlipRows) {
+    row.classList.remove("sonora-queue-flip-moved", "sonora-queue-flip-neighbor");
+    row.style.zIndex = "";
+  }
+  activeFlipRows = [];
+}
+
+// Cleanup drag/FLIP timers/classes if Now Playing closes mid-interaction
+$effect(() => {
+  if (!panelRendered) {
+    resetDragStateImmediately();
+    cancelActiveFlip();
+    clearTimeout(settleFlashTimer);
+    isQueueFlipping = false;
+  }
+});
+
+async function moveQueueItem(realIndex: number, delta: -1 | 1) {
+  if (isQueueDragging || dragSettleRunning) return;
   const minIdx = currentIndex >= 0 ? currentIndex + 1 : 0;
   const maxIdx = queueTrackList.length - 1;
   const to = realIndex + delta;
   if (to < minIdx || to > maxIdx) return;
+
+  const movedTrack = queueTrackList[realIndex];
+  if (!movedTrack) return;
+
+  if (!queueListEl) {
+    await queueState.reorderTracks(realIndex, to);
+    return;
+  }
+
+  // Cancel any in-flight WAAPI swap cleanly so rapid ↑/↓ taps never lock or flicker
+  const gen = ++flipGeneration;
+  cancelActiveFlip();
+
+  // Disable content-visibility: auto BEFORE measuring untransformed first positions
+  isQueueFlipping = true;
+  await tick();
+  if (gen !== flipGeneration || !queueListEl) return;
+
+  const firstTops = new Map<string, number>();
+  const beforeRows = queueListEl.querySelectorAll<HTMLElement>("[data-queue-id]");
+  for (const row of beforeRows) {
+    const id = row.dataset.queueId;
+    if (id) firstTops.set(id, row.offsetTop);
+  }
+
+  // Optimistic store update is synchronous — tick immediately (never waits on SQLite I/O)
   void queueState.reorderTracks(realIndex, to);
+  await tick();
+  if (gen !== flipGeneration || !queueListEl) return;
+
+  const newAnims: Animation[] = [];
+  const newRows: HTMLElement[] = [];
+  const afterRows = queueListEl.querySelectorAll<HTMLElement>("[data-queue-id]");
+  for (const row of afterRows) {
+    const id = row.dataset.queueId;
+    if (!id) continue;
+    const firstTop = firstTops.get(id);
+    if (firstTop === undefined) continue;
+    const dy = firstTop - row.offsetTop;
+    if (Math.abs(dy) <= 0.5) continue;
+
+    const isMoved = id === movedTrack.queueId;
+    row.classList.add(isMoved ? "sonora-queue-flip-moved" : "sonora-queue-flip-neighbor");
+    row.style.zIndex = isMoved ? "2" : "1";
+    newRows.push(row);
+
+    if (typeof row.animate === "function") {
+      const anim = row.animate(
+        [
+          { transform: `translate3d(0, ${dy.toFixed(1)}px, 0)` },
+          { transform: "translate3d(0, 0, 0)" },
+        ],
+        {
+          duration: 240,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        },
+      );
+      newAnims.push(anim);
+    }
+  }
+
+  activeFlipAnims = newAnims;
+  activeFlipRows = newRows;
+
+  // Brief Champagne settle confirmation flash in Standard mode (auto-skipped in Low Power)
+  triggerSettleFlash(movedTrack.queueId);
+
+  const finishFlip = () => {
+    if (gen !== flipGeneration) return;
+    cancelActiveFlip();
+    isQueueFlipping = false;
+  };
+
+  if (newAnims.length === 0) {
+    finishFlip();
+    return;
+  }
+
+  let remaining = newAnims.length;
+  for (const anim of newAnims) {
+    anim.onfinish = () => {
+      remaining -= 1;
+      if (remaining <= 0) finishFlip();
+    };
+  }
+  // Safety fallback if an animation is cancelled/paused by a hidden tab
+  flipCleanupTimer = setTimeout(finishFlip, 300);
 }
 
 // ─── Secondary compact controls (volume mute + slider, -10s/+10s, stop) ───
@@ -1107,6 +1485,8 @@ function handleSeekToLine(timeMs: number) {
               <div
                 bind:this={queueScrollEl}
                 class="sonora-queue-scroll flex-1 overflow-y-auto scrollbar-app px-3 pt-3 pb-[14px] space-y-1"
+                class:is-queue-dragging={isQueueDragging}
+                class:is-queue-flipping={isQueueFlipping}
               >
                 {#if queueTrackList.length === 0}
                   <div class="flex flex-col items-center justify-center h-full text-center px-6">
@@ -1214,22 +1594,24 @@ function handleSeekToLine(timeMs: number) {
                         End of queue reached.
                       </div>
                     {:else}
-                      <div class="space-y-1">
+                      <div bind:this={queueListEl} class="relative space-y-1">
                         {#each upcomingTracks as item, ui (item.track.queueId)}
-                          {@const isDragging = dragFromRealIndex === item.realIndex}
-                          {@const isDropAbove = dropTarget?.realIndex === item.realIndex && dropTarget.pos === "above" && dragFromRealIndex !== item.realIndex}
-                          {@const isDropBelow = dropTarget?.realIndex === item.realIndex && dropTarget.pos === "below" && dragFromRealIndex !== item.realIndex}
+                          {@const isPlaceholder = dragFromRealIndex === item.realIndex && isQueueDragging}
+                          {@const isSettled = settledQueueId === item.track.queueId}
+                          {@const shiftY = isQueueDragging ? getRowShiftPx(item.realIndex) : 0}
                           <div
                             data-queue-real-index={item.realIndex}
+                            data-queue-id={item.track.queueId}
                             class="sonora-queue-row relative group flex items-center gap-2 p-2 rounded-[14px]"
-                            class:sonora-dragging={isDragging}
-                            class:sonora-drop-above={isDropAbove}
-                            class:sonora-drop-below={isDropBelow}
+                            class:sonora-drag-placeholder={isPlaceholder}
+                            class:sonora-queue-displaced={isQueueDragging && !isPlaceholder}
+                            class:sonora-queue-settled={isSettled}
+                            style:transform={isQueueDragging ? `translate3d(0, ${shiftY}px, 0)` : undefined}
                             role="listitem"
                           >
                             <button
                               type="button"
-                              onpointerdown={(e) => handleQueuePointerDown(e, item.realIndex)}
+                              onpointerdown={(e) => handleQueuePointerDown(e, item.realIndex, item.track, item.upNextNumber)}
                               class="w-4 shrink-0 flex items-center justify-center text-(--np-mu) opacity-0 group-hover:opacity-75 focus-visible:opacity-100 cursor-grab active:cursor-grabbing touch-none transition-opacity"
                               aria-label="Drag to reorder"
                               title="Drag to reorder"
@@ -1393,6 +1775,43 @@ function handleSeekToLine(timeMs: number) {
           </div>
         {/key}
       </section>
+    </div>
+  </div>
+{/if}
+
+{#if dragGhost}
+  <div use:portal class="pointer-events-none fixed inset-0 z-[9999]">
+    <div
+      bind:this={dragGhostEl}
+      class="sonora-drag-ghost fixed flex items-center gap-2 p-2 rounded-[14px]"
+      style:left="{dragGhost.left}px"
+      style:top="{dragGhost.top}px"
+      style:width="{dragGhost.width}px"
+      style:height="{dragGhost.height}px"
+      aria-hidden="true"
+    >
+      <span class="w-4 shrink-0 flex items-center justify-center text-[#9A7442] dark:text-[#C9A779]">
+        <Icon icon="lucide:grip-vertical" width={14} />
+      </span>
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <span class="w-4 text-center text-[12px] font-medium tabular-nums text-[#9A7442] dark:text-[#C9A779]">
+          {dragGhost.upNextNumber}
+        </span>
+        <div class="w-10 h-10 shrink-0 rounded-[9px] overflow-hidden bg-black/5 dark:bg-white/6 ring-1 ring-black/10 dark:ring-white/14">
+          <CoverImg path={dragGhost.track.cover ?? "/images/no-cd.png"} alt="" class="w-full h-full object-cover" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[13.5px] font-semibold text-[#14161A] dark:text-[#F1F0EC] truncate">
+            {dragGhost.track.title}
+          </div>
+          <div class="text-[12px] text-[#5C6370] dark:text-[#9BA1AC] truncate">
+            {dragGhost.track.artist ?? $t("common.unknown_artist")}
+          </div>
+        </div>
+      </div>
+      <span class="text-[12px] font-medium tabular-nums text-[#5C6370] dark:text-[#9BA1AC] shrink-0">
+        {dragGhost.track.duration ? formatTime(dragGhost.track.duration) : "--:--"}
+      </span>
     </div>
   </div>
 {/if}

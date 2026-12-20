@@ -1528,6 +1528,11 @@ html.is-scrolling :is(
   pointer-events: none !important;
 }
 
+/* Keep active queue drag immune to html.is-scrolling suppression during edge auto-scroll */
+html.is-scrolling .sonora-queue-scroll.is-queue-dragging .sonora-queue-row {
+  pointer-events: auto !important;
+}
+
 /* Skip off-screen uniform list row layout/paint */
 .row-track-compact {
   content-visibility: auto;
@@ -2557,22 +2562,124 @@ button:not(:disabled):not([role="switch"]):not(.cursor-default):not(.fixed):not(
   background-color: var(--np-row-hover);
 }
 
-/* Queue drag-and-drop feedback (crisp restrained Champagne drop line) */
-.sonora-queue-row.sonora-dragging {
-  opacity: 0.48;
-  transform: none;
+/* Physical queue drag-and-drop & FLIP swaps */
+body.sonora-queue-grabbing,
+body.sonora-queue-grabbing * {
+  user-select: none !important;
+  cursor: grabbing !important;
 }
 
-.sonora-queue-row.sonora-drop-above {
-  box-shadow:
-    inset 0 2px 0 var(--acc-500, #C9A779),
-    0 -2px 6px color-mix(in oklab, var(--acc-500, #C9A779) 16%, transparent) !important;
+.sonora-queue-scroll.is-queue-dragging .sonora-queue-row,
+.sonora-queue-scroll.is-queue-flipping .sonora-queue-row {
+  content-visibility: visible !important;
 }
 
-.sonora-queue-row.sonora-drop-below {
+.sonora-queue-scroll.is-queue-dragging .sonora-queue-row {
+  transition:
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Recessed physical empty slot waiting for the floating card */
+.sonora-queue-row.sonora-drag-placeholder {
+  background-color: rgba(201, 167, 121, 0.08);
+  border: 1px dashed rgba(168, 132, 80, 0.48);
+  box-shadow: none !important;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark .sonora-queue-row.sonora-drag-placeholder {
+  background-color: rgba(201, 167, 121, 0.07);
+  border-color: rgba(201, 167, 121, 0.42);
+}
+
+.sonora-queue-row.sonora-drag-placeholder > * {
+  opacity: 0 !important;
+}
+
+/* Fixed-position lifted floating preview card (rendered via portal outside overflow clipping) */
+.sonora-drag-ghost {
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(168, 132, 80, 0.62);
   box-shadow:
-    inset 0 -2px 0 var(--acc-500, #C9A779),
-    0 2px 6px color-mix(in oklab, var(--acc-500, #C9A779) 16%, transparent) !important;
+    0 18px 36px rgba(15, 23, 42, 0.18),
+    0 0 0 1px rgba(168, 132, 80, 0.16);
+  transform-origin: center center;
+}
+
+.dark .sonora-drag-ghost {
+  background-color: #1A1D23;
+  border-color: rgba(201, 167, 121, 0.58);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Brief ~280ms Champagne settle confirmation flash (opacity only, zero bounce/scale) */
+@keyframes sonora-queue-settle-flash {
+  0% {
+    background-color: rgba(201, 167, 121, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(201, 167, 121, 0.50);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+.sonora-queue-row.sonora-queue-settled {
+  animation: sonora-queue-settle-flash 280ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+/* Elevated opaque backing during WAAPI ↑/↓ swap so moved row cleanly crosses over neighbor */
+.sonora-queue-row.sonora-queue-flip-moved {
+  position: relative;
+  background-color: #FFFFFF;
+}
+
+.dark .sonora-queue-row.sonora-queue-flip-moved {
+  background-color: #1A1D23;
+}
+
+.sonora-queue-row.sonora-queue-flip-neighbor {
+  position: relative;
+}
+
+/* Standard Mode keeps direct-manipulation drag feedback active even under OS reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-perf-mode="standard"] .sonora-queue-scroll.is-queue-dragging .sonora-queue-row {
+    transition: transform 150ms cubic-bezier(0.2, 0, 0, 1) !important;
+  }
+
+  :root[data-perf-mode="standard"] .sonora-queue-row.sonora-queue-settled {
+    animation: sonora-queue-settle-flash 280ms cubic-bezier(0.2, 0, 0, 1) forwards !important;
+  }
+}
+
+/* Low Power Mode: skip shadow, tilt, and confirmation flash — KEEP GPU-only parting & glide smooth */
+:root[data-perf-mode="low-power"] .sonora-drag-ghost {
+  box-shadow: none !important;
+  background-color: #FFFFFF;
+}
+
+:root[data-perf-mode="low-power"].dark .sonora-drag-ghost {
+  background-color: #17191D;
+}
+
+:root[data-perf-mode="low-power"] .sonora-queue-row.sonora-queue-settled {
+  animation: none !important;
+}
+
+:root[data-perf-mode="low-power"] .sonora-queue-scroll.is-queue-dragging .sonora-queue-row {
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+:root[data-perf-mode="low-power"] .sonora-queue-row.sonora-queue-flip-moved {
+  background-color: #FFFFFF;
+}
+
+:root[data-perf-mode="low-power"].dark .sonora-queue-row.sonora-queue-flip-moved {
+  background-color: #17191D;
 }
 
 /* Compact smoked-glass folder picker dropdown in Queue header (no blur on inner rows) */
